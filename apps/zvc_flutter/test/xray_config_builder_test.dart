@@ -255,4 +255,33 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('builds a desktop full-device TUN configuration with DNS routing', () {
+    final config = builder.buildTunnel(
+      'vless://user-id@proxy.example:443?security=tls&type=ws&host=cdn.example&path=%2Fedge',
+      localPort: 10830,
+      platform: 'linux',
+    );
+    final inbounds = config['inbounds'] as List;
+    final tun = inbounds.firstWhere((item) => (item as Map)['tag'] == 'zvc-tun-in') as Map;
+    expect(tun['protocol'], 'tun');
+    final tunSettings = tun['settings'] as Map;
+    expect(tunSettings['mtu'], 1420);
+    expect(tunSettings['autoSystemRoutingTable'], ['0.0.0.0/0', '::/0']);
+    expect(tunSettings['autoSystemDnsToGateway'], isTrue);
+    final rules = ((config['routing'] as Map)['rules'] as List).cast<Map>();
+    expect(rules.any((rule) => rule['inboundTag'] == ['zvc-tun-in'] && rule['outboundTag'] == 'proxy'), isTrue);
+    expect((config['dns'] as Map)['servers'], isNotEmpty);
+  });
+
+  test('refuses to build desktop TUN config for Android', () {
+    expect(
+      () => builder.buildTunnel(
+        'vless://user-id@proxy.example:443',
+        localPort: 10831,
+        platform: 'android',
+      ),
+      throwsUnsupportedError,
+    );
+  });
 }
