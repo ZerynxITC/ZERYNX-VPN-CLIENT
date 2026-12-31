@@ -1,0 +1,55 @@
+name: ZVC v1.0.0 Release
+
+on:
+  workflow_run:
+    workflows: ["ZVC Build"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_sha == '92a3853e896896fb77f5224b1befd14af1396fd2'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout validated source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Download all platform artifacts from the validated run
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: release-assets
+      - name: Publish v1.0.0 preview release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          name: ZERYNX VPN CLIENT v1.0.0
+          draft: false
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            ZERYNX VPN CLIENT v1.0.0 preview.
+
+            Platform packages are attached only after all four platform build jobs succeed.
+
+            Important scope notes:
+            - Android in this release supports profile management and endpoint preflight; native Android VpnService/TUN is not implemented.
+            - Desktop TUN support is implemented but still requires real-device route, DNS rollback, leak and handover validation before production use.
+            - This is not yet full feature parity with ArasClient, PattNG or PattN. See CHANGELOG.md and docs/PLATFORM_MATRIX.md.
+            - GPL-3.0 and third-party notices are included in the source repository.
+          files: |
+            release-assets/**/*
+            LICENSE
+            CHANGELOG.md
+            THIRD_PARTY_NOTICES.md
+            docs/PLATFORM_MATRIX.md
