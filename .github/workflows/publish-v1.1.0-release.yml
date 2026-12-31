@@ -16,7 +16,19 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - name: Check whether v1.1.0 is already published
+        id: existing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          if gh release view v1.1.0 --repo "$REPO" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Download verified Windows and Android build artifacts
+        if: steps.existing.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -27,6 +39,7 @@ jobs:
           test -n "$(find release-assets/windows -type f -print -quit)"
           test -n "$(find release-assets/android -type f -print -quit)"
       - name: Package release assets
+        if: steps.existing.outputs.exists != 'true'
         run: |
           cd release-assets/windows
           zip -qr ../../ZERYNX-VPN-Client-1.1.0-Windows.zip .
@@ -35,6 +48,7 @@ jobs:
           cd ../..
           ls -lh ZERYNX-VPN-Client-1.1.0-*.zip
       - name: Publish GitHub Release
+        if: steps.existing.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
