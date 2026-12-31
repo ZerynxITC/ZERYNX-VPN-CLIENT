@@ -34,15 +34,18 @@ void main() {
     expect(settings['dns'], ['1.1.1.1', '1.0.0.1']);
   });
 
-  test('rejects desktop TUN on Android until VpnService FD adapter exists', () {
-    expect(
-      () => builder.buildTunnel(
-        'vless://00000000-0000-0000-0000-000000000001@edge.example:443',
-        localPort: 10824,
-        platform: 'android',
-      ),
-      throwsUnsupportedError,
+  test('builds Android VpnService TUN config with explicit interface addresses', () {
+    final config = builder.buildTunnel(
+      'vless://00000000-0000-0000-0000-000000000001@edge.example:443',
+      localPort: 10824,
+      platform: 'android',
     );
+    final tun = (config['inbounds'] as List).first as Map;
+    expect(tun['protocol'], 'tun');
+    final settings = tun['settings'] as Map;
+    expect(settings['gateway'], ['10.111.0.1/30', 'fd00:7a76:63::1/126']);
+    expect(settings.containsKey('autoSystemRoutingTable'), isFalse);
+    expect(settings.containsKey('autoOutboundsInterface'), isFalse);
   });
 
   test('builds VLESS TLS over WebSocket with host and path', () {
@@ -300,14 +303,21 @@ void main() {
     expect((config['dns'] as Map)['servers'], isNotEmpty);
   });
 
-  test('refuses to build desktop TUN config for Android', () {
+  test('routes Android TUN inbound traffic through the proxy outbound', () {
+    final config = builder.buildTunnel(
+      'vless://user-id@proxy.example:443',
+      localPort: 10831,
+      platform: 'android',
+    );
+    final rules = ((config['routing'] as Map)['rules'] as List).cast<Map>();
     expect(
-      () => builder.buildTunnel(
-        'vless://user-id@proxy.example:443',
-        localPort: 10831,
-        platform: 'android',
-      ),
-      throwsUnsupportedError,
+      rules.any((rule) {
+        final tags = rule['inboundTag'];
+        return tags is List &&
+            tags.contains('zvc-tun-in') &&
+            rule['outboundTag'] == 'proxy';
+      }),
+      isTrue,
     );
   });
 }
