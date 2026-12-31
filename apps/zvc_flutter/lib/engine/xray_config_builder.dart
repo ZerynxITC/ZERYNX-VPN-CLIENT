@@ -190,15 +190,19 @@ class XrayConfigBuilder {
     switch (type) {
       case 'ws':
         stream['wsSettings'] = {'path': path, 'headers': {'Host': host}};
+        break;
       case 'grpc':
         stream['grpcSettings'] = {
           'serviceName': path.replaceFirst(RegExp(r'^/'), ''),
           'multiMode': false,
         };
+        break;
       case 'xhttp':
         stream['xhttpSettings'] = {'path': path, 'host': host, 'mode': 'auto'};
+        break;
       case 'httpupgrade':
         stream['httpupgradeSettings'] = {'path': path, 'host': host};
+        break;
       case 'http':
       case 'h2':
         stream['network'] = 'http';
@@ -207,6 +211,7 @@ class XrayConfigBuilder {
           'host': [host],
           'method': 'GET',
         };
+        break;
       case 'tcp':
       case 'raw':
         if (headerType == 'http') {
