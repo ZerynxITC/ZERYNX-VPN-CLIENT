@@ -206,10 +206,6 @@ class SubscriptionRepository {
       createdAt: now,
       updatedAt: now,
       profileCount: parsed.length,
-      uploadBytes: usage?.uploadBytes,
-      downloadBytes: usage?.downloadBytes,
-      totalBytes: usage?.totalBytes,
-      expiresAt: usage?.expiresAt,
     );
     await _store.write(_contentKey(id), text);
     final entries = (await list()).toList();
@@ -263,6 +259,10 @@ class SubscriptionRepository {
     entries[index] = entries[index].copyWith(
       updatedAt: _clock().toUtc(),
       profileCount: parsed.length,
+      uploadBytes: usage?.uploadBytes,
+      downloadBytes: usage?.downloadBytes,
+      totalBytes: usage?.totalBytes,
+      expiresAt: usage?.expiresAt,
     );
     await _writeIndex(entries);
   }
