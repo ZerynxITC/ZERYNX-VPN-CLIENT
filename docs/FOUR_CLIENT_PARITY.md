@@ -27,6 +27,7 @@ This document is an implementation and verification contract. A feature is not c
 - [x] Curated public GitHub feeds and the Derafsh tested aggregate subscription feed.
 - [x] Public Telegram preview-page discovery for Derafsh built-in channels.
 - [x] Additional public Telegram sources accepted by Derafsh's community moderation data.
+- [x] Dynamic refresh of the accepted/active Telegram channel manifest; rejected and pending submissions are excluded.
 - [x] PattNG and Aras public update/community channels included as discovery inputs.
 - [x] HTML entity decoding before URI extraction from Telegram preview pages.
 - [ ] Scheduled source-health refresh and source quarantine.
