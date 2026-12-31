@@ -137,6 +137,22 @@ void main() {
     expect((outbound['settings'] as Map)['method'], 'aes-256-gcm');
   });
 
+  test('builds unauthenticated SOCKS5 and rejects malformed credentials', () {
+    final unauthenticated = builder.build(
+      'socks5://socks.example:1080',
+      localPort: 10832,
+    );
+    final outbound = ((unauthenticated['outbounds'] as List).first as Map);
+    final server = (((outbound['settings'] as Map)['servers'] as List).first as Map);
+    expect(outbound['protocol'], 'socks');
+    expect(server.containsKey('users'), isFalse);
+
+    expect(
+      () => builder.build('socks5://username-only@socks.example:1080', localPort: 10833),
+      throwsFormatException,
+    );
+  });
+
   test('builds authenticated SOCKS5 and HTTP proxy outbounds', () {
     final socks = builder.build(
       'socks5://user:pass@socks.example:1080',
