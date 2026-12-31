@@ -40,6 +40,10 @@ class SubscriptionEntry {
     this.updatedAt,
     this.profileCount = 0,
     this.enabled = true,
+    this.uploadBytes,
+    this.downloadBytes,
+    this.totalBytes,
+    this.expiresAt,
   });
 
   final String id;
@@ -50,6 +54,10 @@ class SubscriptionEntry {
   final DateTime? updatedAt;
   final int profileCount;
   final bool enabled;
+  final int? uploadBytes;
+  final int? downloadBytes;
+  final int? totalBytes;
+  final DateTime? expiresAt;
 
   SubscriptionEntry copyWith({
     String? name,
@@ -57,6 +65,10 @@ class SubscriptionEntry {
     DateTime? updatedAt,
     int? profileCount,
     bool? enabled,
+    int? uploadBytes,
+    int? downloadBytes,
+    int? totalBytes,
+    DateTime? expiresAt,
   }) =>
       SubscriptionEntry(
         id: id,
@@ -67,6 +79,10 @@ class SubscriptionEntry {
         updatedAt: updatedAt ?? this.updatedAt,
         profileCount: profileCount ?? this.profileCount,
         enabled: enabled ?? this.enabled,
+        uploadBytes: uploadBytes ?? this.uploadBytes,
+        downloadBytes: downloadBytes ?? this.downloadBytes,
+        totalBytes: totalBytes ?? this.totalBytes,
+        expiresAt: expiresAt ?? this.expiresAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -78,6 +94,10 @@ class SubscriptionEntry {
         'updatedAt': updatedAt?.toUtc().toIso8601String(),
         'profileCount': profileCount,
         'enabled': enabled,
+        'uploadBytes': uploadBytes,
+        'downloadBytes': downloadBytes,
+        'totalBytes': totalBytes,
+        'expiresAt': expiresAt?.toUtc().toIso8601String(),
       };
 
   factory SubscriptionEntry.fromJson(Map<String, dynamic> json) =>
@@ -92,6 +112,10 @@ class SubscriptionEntry {
             : DateTime.parse(json['updatedAt'] as String),
         profileCount: (json['profileCount'] as num?)?.toInt() ?? 0,
         enabled: json['enabled'] as bool? ?? true,
+        uploadBytes: (json['uploadBytes'] as num?)?.toInt(),
+        downloadBytes: (json['downloadBytes'] as num?)?.toInt(),
+        totalBytes: (json['totalBytes'] as num?)?.toInt(),
+        expiresAt: json['expiresAt'] == null ? null : DateTime.parse(json['expiresAt'] as String),
       );
 }
 
@@ -182,6 +206,10 @@ class SubscriptionRepository {
       createdAt: now,
       updatedAt: now,
       profileCount: parsed.length,
+      uploadBytes: usage?.uploadBytes,
+      downloadBytes: usage?.downloadBytes,
+      totalBytes: usage?.totalBytes,
+      expiresAt: usage?.expiresAt,
     );
     await _store.write(_contentKey(id), text);
     final entries = (await list()).toList();
@@ -207,8 +235,10 @@ class SubscriptionRepository {
     final uri = Uri.parse(matches.first.url!);
     final client = downloader ?? HttpsSubscriptionDownloader();
     try {
-      final text = await client.download(uri);
-      await storeDownloadedContent(id, text);
+      final result = client is HttpsSubscriptionDownloader
+          ? await client.downloadWithMetadata(uri)
+          : SubscriptionDownloadResult(body: await client.download(uri));
+      await storeDownloadedContent(id, result.body, usage: result.usage);
     } finally {
       if (client is HttpsSubscriptionDownloader && downloader == null) {
         client.close();
@@ -216,7 +246,7 @@ class SubscriptionRepository {
     }
   }
 
-  Future<void> storeDownloadedContent(String id, String text) async {
+  Future<void> storeDownloadedContent(String id, String text, {SubscriptionUsage? usage}) async {
     final entries = (await list()).toList();
     final index = entries.indexWhere((entry) => entry.id == id);
     if (index < 0 || entries[index].kind != 'remote') {
