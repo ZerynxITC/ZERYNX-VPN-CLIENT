@@ -291,12 +291,16 @@ class _DashboardPageState extends State<DashboardPage> {
             : 'Starting the local Xray engine for protocol-level HTTPS probes…';
       });
 
-      final candidates = _balancedProbeBatch(result.candidates, limit: 300);
+      // Fast path: test a bounded, source-balanced sample and stop as soon as 8
+      // genuinely working candidates are found for this network.
+      final candidates = _balancedProbeBatch(result.candidates, limit: 80);
       final queue = List<ConfigCandidate>.from(candidates);
       final measured = <ConfigCandidate>[];
+      const targetHealthy = 8;
+      bool enoughHealthy = false;
 
       Future<void> worker() async {
-        while (queue.isNotEmpty) {
+        while (queue.isNotEmpty && !enoughHealthy) {
           final candidate = queue.removeAt(0);
           ConfigCandidate tested;
           try {
@@ -346,10 +350,17 @@ class _DashboardPageState extends State<DashboardPage> {
             );
           }
           measured.add(tested);
+          if (tested.protocolVerified == true &&
+              measured.where((item) => item.protocolVerified == true).length >= targetHealthy) {
+            enoughHealthy = true;
+            queue.clear();
+          }
           if (mounted) {
             setState(() {
               _tested = measured.length;
-              _status = 'Tested ${measured.length}/${candidates.length} candidates';
+              _status = enoughHealthy
+                  ? 'Found $targetHealthy working routes. Ranking the best matches for this network…'
+                  : 'Tested ${measured.length}/${candidates.length} candidates · ${measured.where((item) => item.protocolVerified == true).length}/$targetHealthy good routes';
             });
           }
         }
@@ -364,17 +375,17 @@ class _DashboardPageState extends State<DashboardPage> {
       final shortlist = Platform.isAndroid
           ? ranker.rank(historyEnriched)
               .where((item) => item.candidate.latencyMs != null)
-              .take(20)
+              .take(8)
               .toList(growable: false)
-          : ranker.bestVerified(historyEnriched, limit: 20);
+          : ranker.bestVerified(historyEnriched, limit: 8);
       if (!mounted) return;
       final verifiedCount = historyEnriched.where((item) => item.protocolVerified == true).length;
       final rejectedCount = historyEnriched.length - verifiedCount;
       setState(() {
         _ranked = shortlist;
         _status = Platform.isAndroid
-            ? 'Endpoint probes complete: $verifiedCount verified, $rejectedCount rejected. Use Smart Connect or Connect on a verified candidate to start the Android VPN tunnel.'
-            : 'Protocol-level HTTPS verification complete: $verifiedCount verified, $rejectedCount rejected.';
+            ? 'Quick scan complete: showing the best ${shortlist.length} routes for this network ($verifiedCount verified, $rejectedCount checked/rejected).'
+            : 'Quick scan complete: showing the best ${shortlist.length} routes for this network ($verifiedCount verified, $rejectedCount checked/rejected).';
       });
     } catch (error) {
       if (mounted) setState(() => _status = 'Discovery failed: $error');
