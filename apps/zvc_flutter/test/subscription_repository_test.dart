@@ -1,5 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zvc/subscriptions/subscription_repository.dart';
+import 'package:zvc/subscriptions/subscription_downloader.dart';
+
+class FakeDownloader implements SubscriptionDownloader {
+  FakeDownloader(this.content);
+  final String content;
+
+  @override
+  Future<String> download(Uri uri) async => content;
+}
 
 class MemorySecretStore implements SecretStore {
   final values = <String, String>{};
@@ -62,6 +71,19 @@ void main() {
     final refreshed = (await repository.list()).single;
     expect(refreshed.profileCount, 1);
     expect(refreshed.updatedAt, DateTime.utc(2026, 12, 31));
+  });
+
+  test('refreshes remote subscription through an injected downloader', () async {
+    final entry = await repository.addRemote(
+      name: 'Refresh me',
+      url: 'https://example.com/sub',
+    );
+    await repository.refreshRemote(
+      entry.id,
+      downloader: FakeDownloader('vless://00000000-0000-0000-0000-000000000001@edge.example:443'),
+    );
+    expect((await repository.profiles(entry.id)), hasLength(1));
+    expect((await repository.list()).single.profileCount, 1);
   });
 
   test('supports enable/disable and complete removal', () async {
