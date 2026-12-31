@@ -214,15 +214,25 @@ class XrayBenchmarkEngine {
               .timeout(const Duration(seconds: 8));
           if (url.contains('/cdn-cgi/trace') && response.statusCode == HttpStatus.ok) {
             final fields = <String, String>{};
-            for (final line in body.split(RegExp(r'\r?\n'))) {
+            for (final line in body.split(RegExp(r'\\r?\\n'))) {
               final separator = line.indexOf('=');
-              if (separator > 0) fields[line.substring(0, separator)] = line.substring(separator + 1);
+              if (separator > 0) {
+                fields[line.substring(0, separator)] =
+                    line.substring(separator + 1);
+              }
             }
             final ip = fields['ip'];
-            if (ip != null && InternetAddress.tryParse(ip) != null) observedExitIp = ip;
+            if (ip != null && InternetAddress.tryParse(ip) != null) {
+              observedExitIp = ip;
+            }
             final country = fields['loc'];
-            if (country != null && RegExp(r'^[A-Z]{2}$').hasMatch(country)) observedCountry = country;
+            if (country != null && RegExp(r'^[A-Z]{2}$').hasMatch(country)) {
+              observedCountry = country;
+            }
             observedColo = fields['colo'];
+          }
+          if (response.statusCode == HttpStatus.noContent ||
+              response.statusCode == HttpStatus.ok) {
             probeSuccesses++;
             probeLatencies.add(probeWatch.elapsedMicroseconds / 1000);
           }
@@ -356,6 +366,9 @@ class XrayBenchmarkEngine {
         probeFailurePercent: probeFailure,
         successRate: successRate,
         stability: stability,
+        exitIp: observedExitIp,
+        countryCode: observedCountry,
+        exitColo: observedColo,
       );
     } catch (error) {
       return XrayBenchmarkResult(
