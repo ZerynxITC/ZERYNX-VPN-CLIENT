@@ -69,6 +69,7 @@ class SubscriptionEntry {
     int? downloadBytes,
     int? totalBytes,
     DateTime? expiresAt,
+    bool clearUsage = false,
   }) =>
       SubscriptionEntry(
         id: id,
@@ -79,10 +80,10 @@ class SubscriptionEntry {
         updatedAt: updatedAt ?? this.updatedAt,
         profileCount: profileCount ?? this.profileCount,
         enabled: enabled ?? this.enabled,
-        uploadBytes: uploadBytes ?? this.uploadBytes,
-        downloadBytes: downloadBytes ?? this.downloadBytes,
-        totalBytes: totalBytes ?? this.totalBytes,
-        expiresAt: expiresAt ?? this.expiresAt,
+        uploadBytes: clearUsage ? uploadBytes : uploadBytes ?? this.uploadBytes,
+        downloadBytes: clearUsage ? downloadBytes : downloadBytes ?? this.downloadBytes,
+        totalBytes: clearUsage ? totalBytes : totalBytes ?? this.totalBytes,
+        expiresAt: clearUsage ? expiresAt : expiresAt ?? this.expiresAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -263,6 +264,7 @@ class SubscriptionRepository {
       downloadBytes: usage?.downloadBytes,
       totalBytes: usage?.totalBytes,
       expiresAt: usage?.expiresAt,
+      clearUsage: usage != null,
     );
     await _writeIndex(entries);
   }
