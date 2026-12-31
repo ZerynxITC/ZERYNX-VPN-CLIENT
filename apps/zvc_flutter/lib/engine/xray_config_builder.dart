@@ -4,30 +4,10 @@ import 'dart:convert';
 /// contains credentials; callers must not log or persist it in diagnostics.
 class XrayConfigBuilder {
   Map<String, dynamic> build(String rawUri, {required int localPort}) {
-    final scheme = rawUri.split('://').first.toLowerCase();
-    final outbound = switch (scheme) {
-      'vless' => _vless(rawUri),
-      'vmess' => _vmess(rawUri),
-      'trojan' => _trojan(rawUri),
-      'ss' => _shadowsocks(rawUri),
-      'hy2' || 'hysteria2' => _hysteria2(rawUri),
-      'socks' || 'socks5' => _socks(rawUri),
-      'http' || 'https' => _httpProxy(rawUri),
-      'wireguard' || 'wg' => _wireguard(rawUri),
-      'masque' => _masque(rawUri),
-      _ => throw FormatException('Unsupported Xray protocol: $scheme'),
-    };
+    final outbound = _outbound(rawUri);
     return {
       'log': {'loglevel': 'warning'},
-      'inbounds': [
-        {
-          'tag': 'zvc-http-in',
-          'listen': '127.0.0.1',
-          'port': localPort,
-          'protocol': 'http',
-          'settings': {'allowTransparent': false},
-        }
-      ],
+      'inbounds': [_httpInbound(localPort)],
       'outbounds': [
         outbound,
         {'tag': 'direct', 'protocol': 'freedom'},
@@ -39,6 +19,116 @@ class XrayConfigBuilder {
           {'type': 'field', 'inboundTag': ['zvc-http-in'], 'outboundTag': 'proxy'}
         ],
       },
+    };
+  }
+
+  /// Builds a full-device Xray TUN configuration for desktop operating systems.
+  /// Linux DNS is redirected through systemd-resolved; Windows DNS leak filters
+  /// are enabled. macOS routes DNS traffic through the TUN but leaves resolver
+  /// selection to the OS.
+  Map<String, dynamic> buildTunnel(
+    String rawUri, {
+    required int localPort,
+    required String platform,
+  }) {
+    if (!const {'windows', 'linux', 'macos'}.contains(platform)) {
+      throw UnsupportedError('Xray desktop TUN is unavailable on $platform');
+    }
+    final outbound = _outbound(rawUri);
+    final tunSettings = <String, dynamic>{
+      'mtu': 1420,
+      'gateway': ['198.18.0.1/30', 'fd00:7a76:63::1/126'],
+      'autoSystemRoutingTable': ['0.0.0.0/0', '::/0'],
+      'autoOutboundsInterface': 'auto',
+      if (platform == 'linux') 'autoSystemDnsToGateway': true,
+      if (platform == 'windows') ...{
+        'dns': ['1.1.1.1', '1.0.0.1'],
+        'autoSystemWfpBlockLeak': ['dns', 'misconfigtun'],
+      },
+    };
+    return {
+      'log': {'loglevel': 'warning'},
+      'dns': {
+        'servers': [
+          'https://1.1.1.1/dns-query',
+          'https://8.8.8.8/dns-query',
+        ],
+        'tag': 'zvc-dns-in',
+        'queryStrategy': 'UseIP',
+        'enableParallelQuery': true,
+        'serveStale': true,
+        'serveExpiredTTL': 300,
+      },
+      'inbounds': [
+        {
+          'tag': 'zvc-tun-in',
+          'protocol': 'tun',
+          'settings': tunSettings,
+        },
+        _httpInbound(localPort),
+      ],
+      'outbounds': [
+        outbound,
+        {'tag': 'direct', 'protocol': 'freedom'},
+        {'tag': 'block', 'protocol': 'blackhole'},
+        {'tag': 'dns-out', 'protocol': 'dns', 'settings': {}},
+      ],
+      'routing': {
+        'domainStrategy': 'AsIs',
+        'rules': [
+          {
+            'type': 'field',
+            'inboundTag': ['zvc-tun-in'],
+            'port': '53',
+            'network': 'tcp,udp',
+            'outboundTag': 'dns-out',
+          },
+          {
+            'type': 'field',
+            'inboundTag': ['zvc-dns-in'],
+            'outboundTag': 'proxy',
+          },
+          {
+            'type': 'field',
+            'ip': ['geoip:private'],
+            'outboundTag': 'direct',
+          },
+          {
+            'type': 'field',
+            'inboundTag': ['zvc-tun-in'],
+            'outboundTag': 'proxy',
+          },
+          {
+            'type': 'field',
+            'inboundTag': ['zvc-http-in'],
+            'outboundTag': 'proxy',
+          },
+        ],
+      },
+    };
+  }
+
+  Map<String, dynamic> _httpInbound(int localPort) => {
+        'tag': 'zvc-http-in',
+        'listen': '127.0.0.1',
+        'port': localPort,
+        'protocol': 'http',
+        'settings': {'allowTransparent': false},
+      };
+
+  Map<String, dynamic> _outbound(String rawUri) {
+    final scheme = rawUri.split('://').first.toLowerCase();
+    return switch (scheme) {
+      'vless' => _vless(rawUri),
+      'vmess' => _vmess(rawUri),
+      'trojan' => _trojan(rawUri),
+      'ss' => _shadowsocks(rawUri),
+      'hy2' || 'hysteria2' => _hysteria2(rawUri),
+      'socks' || 'socks5' => _socks(rawUri),
+      'http' || 'https' => _httpProxy(rawUri),
+      'wireguard' || 'wg' => _wireguard(rawUri),
+      'masque' => _masque(rawUri),
+      _ => throw FormatException('Unsupported Xray protocol: $scheme'),
     };
   }
 
