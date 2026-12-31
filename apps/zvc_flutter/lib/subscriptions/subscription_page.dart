@@ -38,6 +38,87 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
+
+  Future<void> _addRemote() async {
+    final nameController = TextEditingController();
+    final urlController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add HTTPS subscription'),
+        content: SizedBox(
+          width: 520,
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Subscription name'),
+                  validator: (value) =>
+                      (value == null || value.trim().isEmpty) ? 'Name is required' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: urlController,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(labelText: 'HTTPS URL'),
+                  validator: (value) {
+                    final uri = Uri.tryParse(value?.trim() ?? '');
+                    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+                      return 'Enter a valid HTTPS URL without embedded credentials';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('CANCEL'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('ADD & SYNC'),
+          ),
+        ],
+      ),
+    );
+    if (result == true) {
+      try {
+        final entry = await widget.repository.addRemote(
+          name: nameController.text,
+          url: urlController.text,
+        );
+        await widget.repository.refreshRemote(entry.id);
+        await _reload();
+      } catch (error) {
+        await _reload();
+        if (mounted) setState(() => _error = 'Subscription saved, but sync failed: $error');
+      }
+    }
+    nameController.dispose();
+    urlController.dispose();
+  }
+
+  Future<void> _refreshRemote(SubscriptionEntry entry) async {
+    try {
+      await widget.repository.refreshRemote(entry.id);
+      await _reload();
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Sync failed: $error');
+    }
+  }
+
   Future<void> _importText() async {
     final nameController = TextEditingController();
     final contentController = TextEditingController();
@@ -204,6 +285,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           title: const Text('PROFILES & SUBSCRIPTIONS'),
           actions: [
             IconButton(
+              tooltip: 'Add HTTPS subscription',
+              onPressed: _addRemote,
+              icon: const Icon(Icons.cloud_download_outlined),
+            ),
+            IconButton(
               tooltip: 'Refresh list',
               onPressed: _loading ? null : _reload,
               icon: const Icon(Icons.refresh),
@@ -259,10 +345,16 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                     '${entry.kind.toUpperCase()} • ${entry.profileCount} profiles',
                                   ),
                                   trailing: SizedBox(
-                                    width: 112,
+                                    width: 152,
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
+                                        if (entry.kind == 'remote')
+                                          IconButton(
+                                            tooltip: 'Sync now',
+                                            onPressed: () => _refreshRemote(entry),
+                                            icon: const Icon(Icons.sync),
+                                          ),
                                         Switch(
                                           value: entry.enabled,
                                           onChanged: (value) => _setEnabled(entry, value),
