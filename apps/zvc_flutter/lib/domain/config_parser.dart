@@ -54,7 +54,17 @@ class ConfigParser {
     for (final section in sections) {
       final lines = section.trim().split(RegExp(r'\r?\n'));
       if (lines.isEmpty) continue;
-      final header = RegExp(r'^\s*\[(Interface|Peer)\]\s*
+      final header = RegExp(r'^\s*\[(Interface|Peer)\]',
+          caseSensitive: false).firstMatch(lines.first);
+      if (header == null) continue;
+      final kind = header.group(1)!.toLowerCase();
+      final values = fields(lines.skip(1).join('\n'));
+      if (kind == 'interface') {
+        interface ??= values;
+      } else {
+        peers.add(values);
+      }
+    }
     final privateKey = interface?['privatekey'];
     if (privateKey == null || privateKey.isEmpty) return const [];
     final result = <ConfigCandidate>[];
