@@ -74,7 +74,8 @@ class XrayConfigBuilder {
     final host = (v['host'] ?? v['sni'] ?? address).toString();
     final network = (v['net'] ?? 'tcp').toString();
     final path = (v['path'] ?? '/').toString();
-    final stream = _transport(network, host, path, v['type']?.toString());
+    final stream = _transport(network, host, path, v['type']?.toString(),
+        mode: v['mode']?.toString(), extra: v['extra']?.toString());
     _secure(
       stream,
       (v['tls'] == 'tls') ? 'tls' : 'none',
@@ -341,7 +342,8 @@ class XrayConfigBuilder {
       Map<String, String> q, String address, String defaultSecurity) {
     final host = q['host'] ?? q['sni'] ?? address;
     final network = q['type'] ?? 'tcp';
-    final stream = _transport(network, host, q['path'] ?? '/', q['headerType']);
+    final stream = _transport(network, host, q['path'] ?? '/', q['headerType'],
+        mode: q['mode'], extra: q['extra']);
     _secure(
       stream,
       q['security'] ?? defaultSecurity,
@@ -360,7 +362,13 @@ class XrayConfigBuilder {
   }
 
   Map<String, dynamic> _transport(
-      String network, String host, String path, String? headerType) {
+    String network,
+    String host,
+    String path,
+    String? headerType, {
+    String? mode,
+    String? extra,
+  }) {
     final type = network == 'splithttp' ? 'xhttp' : network;
     final stream = <String, dynamic>{'network': type};
     switch (type) {
@@ -374,7 +382,19 @@ class XrayConfigBuilder {
         };
         break;
       case 'xhttp':
-        stream['xhttpSettings'] = {'path': path, 'host': host, 'mode': 'auto'};
+        final xhttp = <String, dynamic>{
+          'path': path,
+          'host': host,
+          'mode': (mode == null || mode.isEmpty) ? 'auto' : mode,
+        };
+        if (extra != null && extra.isNotEmpty) {
+          final decoded = jsonDecode(extra);
+          if (decoded is! Map<String, dynamic>) {
+            throw const FormatException('XHTTP extra must be a JSON object');
+          }
+          xhttp['extra'] = decoded;
+        }
+        stream['xhttpSettings'] = xhttp;
         break;
       case 'httpupgrade':
         stream['httpupgradeSettings'] = {'path': path, 'host': host};
