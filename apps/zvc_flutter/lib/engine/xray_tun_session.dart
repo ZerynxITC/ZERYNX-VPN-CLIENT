@@ -67,6 +67,15 @@ class XrayTunSession {
         localPort: port,
         platform: Platform.operatingSystem,
       );
+      final endpointHost = candidate.host ?? Uri.parse(candidate.rawUri!).host;
+      if (InternetAddress.tryParse(endpointHost) == null) {
+        final addresses = await _bootstrapResolve(endpointHost);
+        if (addresses.isEmpty) {
+          throw SocketException('Could not bootstrap DNS for proxy endpoint $endpointHost');
+        }
+        final dns = config['dns'] as Map<String, dynamic>;
+        dns['hosts'] = {endpointHost: addresses};
+      }
       final file = File('${directory.path}/tunnel-$port.json');
       await file.writeAsString(
         const JsonEncoder.withIndent('  ').convert(config),
@@ -128,6 +137,65 @@ class XrayTunSession {
       await _stopProcess();
       rethrow;
     }
+  }
+
+  Future<List<String>> _bootstrapResolve(String host) async {
+    final results = <String>{};
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 5)
+      ..findProxy = (_) => 'DIRECT';
+    try {
+      for (final type in ['A', 'AAAA']) {
+        for (final resolver in ['1.1.1.1', '8.8.8.8']) {
+          try {
+            final uri = Uri.https(
+              resolver,
+              '/dns-query',
+              {'name': host, 'type': type},
+            );
+            final request = await client.getUrl(uri).timeout(
+                  const Duration(seconds: 6),
+                );
+            request.headers
+              ..set(HttpHeaders.acceptHeader, 'application/dns-json')
+              ..set(HttpHeaders.hostHeader, resolver == '1.1.1.1'
+                  ? 'cloudflare-dns.com'
+                  : 'dns.google');
+            final response = await request.close().timeout(
+                  const Duration(seconds: 6),
+                );
+            if (response.statusCode != HttpStatus.ok) {
+              await response.drain<void>();
+              continue;
+            }
+            final payload = jsonDecode(
+              await response.transform(utf8.decoder).join(),
+            ) as Map<String, dynamic>;
+            final answers = payload['Answer'];
+            if (answers is! List) continue;
+            for (final answer in answers.whereType<Map>()) {
+              final address = answer['data']?.toString() ?? '';
+              if (InternetAddress.tryParse(address) != null) {
+                results.add(address);
+              }
+            }
+            if (results.isNotEmpty) return results.toList(growable: false);
+          } catch (_) {
+            continue;
+          }
+        }
+      }
+    } finally {
+      client.close(force: true);
+    }
+    try {
+      final system = await InternetAddress.lookup(host)
+          .timeout(const Duration(seconds: 5));
+      for (final address in system) {
+        results.add(address.address);
+      }
+    } catch (_) {}
+    return results.toList(growable: false);
   }
 
   Future<String?> _readPublicIp({int? port}) async {
