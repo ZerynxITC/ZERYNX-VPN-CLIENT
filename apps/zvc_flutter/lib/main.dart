@@ -364,7 +364,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.1,
                             fontSize: 12)),
-                    Spacer(),
+                    const Spacer(),
                     _Pill(Platform.isAndroid ? 'TCP PREFLIGHT ONLY' : 'XRAY HTTPS PROBE'),
                   ]),
                   const SizedBox(height: 8),
