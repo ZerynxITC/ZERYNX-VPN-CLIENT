@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../domain/config_candidate.dart';
 import 'subscription_repository.dart';
 
 class SubscriptionPage extends StatefulWidget {
