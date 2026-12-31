@@ -11,7 +11,7 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 | Capability | Windows 10/11 | macOS | Linux | Android |
 |---|---|---|---|---|
 | Public HTTPS feed collection | Implemented | Implemented | Implemented | Implemented |
-| URI parsing and deduplication | Implemented (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, SOCKS, HTTP, WireGuard) | Same | Same | Same |
+| URI parsing and deduplication | Implemented (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, SOCKS, HTTP, WireGuard, MASQUE) | Same | Same | Same |
 | Bounded endpoint TCP preflight | Implemented | Implemented | Implemented | Implemented |
 | Xray process bootstrap with pinned SHA-256 | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
 | Real HTTPS request through a local Xray proxy | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
