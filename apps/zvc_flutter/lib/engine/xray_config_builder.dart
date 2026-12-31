@@ -269,20 +269,46 @@ class XrayConfigBuilder {
       user = credentials.substring(0, separator);
       password = credentials.substring(separator + 1);
     }
-    final alpn = (q['alpn'] ?? 'h3').split(',');
+    Map<String, dynamic>? warp;
+    if ((q['warp'] ?? '').isNotEmpty) {
+      final decoded = jsonDecode(q['warp']!) as Map<String, dynamic>;
+      final addresses = decoded['address'];
+      if ((decoded['privateKey'] ?? '').toString().isEmpty ||
+          (decoded['publicKey'] ?? '').toString().isEmpty ||
+          addresses is! List ||
+          addresses.isEmpty ||
+          addresses.any((value) => value is! String)) {
+        throw const FormatException('WARP MASQUE identity requires privateKey, publicKey and address list');
+      }
+      if (user != null || password != null) {
+        throw const FormatException('WARP identity cannot be combined with MASQUE basic auth');
+      }
+      if ((q['ech'] ?? q['echConfigList'] ?? '').isNotEmpty) {
+        throw const FormatException('ECH is not supported by the Cloudflare WARP MASQUE edge');
+      }
+      warp = {
+        'privateKey': decoded['privateKey'],
+        'publicKey': decoded['publicKey'],
+        'address': addresses,
+      };
+    }
+    final alpn = (q['alpn'] ?? (warp == null ? 'h3' : 'h2')).split(',');
     final stream = <String, dynamic>{
       'network': 'masque',
       'masqueSettings': {
-        'host': q['host'] ?? q['sni'] ?? uri.host,
-        'path': q['path'] ?? '/.well-known/masque/ip/{target}/{ipproto}/',
+        'host': q['host'] ??
+            (warp == null ? (q['sni'] ?? uri.host) : 'cloudflareaccess.com'),
+        'path': q['path'] ??
+            (warp == null ? '/.well-known/masque/ip/{target}/{ipproto}/' : '/'),
         if (user != null) 'user': user,
         if (password != null) 'pass': password,
+        if (warp != null) 'warp': warp,
       },
     };
     _secure(
       stream,
       'tls',
-      q['sni'] ?? uri.host,
+      q['sni'] ?? (warp == null ? uri.host : 'consumer-masque.cloudflareclient.com'),
       q['fp'],
       null,
       null,
