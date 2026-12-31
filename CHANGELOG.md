@@ -1,16 +1,15 @@
 # Changelog
 
-## 1.0.0 release candidate
+## 1.1.0 preview
 
-- Added encrypted local storage for subscription sources and profile material.
-- Added bounded HTTPS subscription download, refresh, enable/disable and deletion.
-- Added URI and WireGuard INI import, deduplication and collection export.
-- Added subscription quota and expiry parsing from standard response headers.
-- Added Xray outbound generation for VLESS, VMess, Trojan, Shadowsocks, Hysteria2, AnyTLS, SOCKS, HTTP, WireGuard and MASQUE.
-- Added desktop Xray-backed HTTPS probes and a guarded desktop TUN session with route/DNS verification and cleanup.
-- Added Android endpoint preflight only. Android full-device VPN service is not included in this release candidate.
-- Added GPL-3.0 license and third-party notices.
+- Expanded source discovery with Derafsh's periodically tested aggregate feed.
+- Added public Telegram preview sources tracked by Derafsh, including its built-in and community-accepted channel set, plus PattNG's public channel.
+- Added HTML entity decoding so Telegram preview posts with escaped query parameters are parsed correctly.
+- Added parser tests for Telegram HTML posts and base64 subscription feeds.
+- Added source-catalog tests for HTTPS-only endpoints and unique source identifiers.
+- Added the four-client parity roadmap and explicit acceptance gates for Derafsh, ArasClient, PattNG and PattN.
+- Enabled CI builds on main and versioned 1.1.0 artifacts.
 
-### Known release limitations
+### Known limitations
 
-This version is not feature-complete parity with ArasClient, PattNG or PattN. Android does not yet provide a native VpnService/TUN connection. Desktop TUN requires elevated permissions and platform runtime validation. Per-app routing, protected .arasc backups, QR scanner/generator, provider announcements, Aether WARP registration, Psiphon/Tor carriers, AmneziaWG and sing-box/TUIC support are not implemented yet. Do not advertise these as supported.
+This is a preview, not full four-client parity or a production-ready VPN release. Android native VpnService/TUN and per-app routing are not implemented. Desktop tunnel code still needs real-device DNS/route rollback, leak, sleep/wake and network-handover verification. Aether/WARP, Psiphon/Tor, AmneziaWG, sing-box, TUIC, encrypted .arasc containers, protected profiles, provider announcements and advanced routing remain incomplete. Public feed results are untrusted candidates and must be tested on the user's own network.
