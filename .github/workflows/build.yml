@@ -68,21 +68,44 @@ jobs:
         run: |
           $manifest = 'windows/runner/runner.exe.manifest'
           if (-not (Test-Path $manifest)) { throw 'Generated Windows application manifest is missing.' }
-          $content = Get-Content -Raw $manifest
-          $executionLevel = '<requestedExecutionLevel level="requireAdministrator" uiAccess="false" />'
-          $executionPattern = '(?is)<requestedExecutionLevel\b[^>]*/>|<requestedExecutionLevel\b[^>]*>.*?</requestedExecutionLevel>'
-          if ([regex]::IsMatch($content, $executionPattern)) {
-            $content = [regex]::Replace($content, $executionPattern, $executionLevel)
-          } elseif ($content -match '(?is)<trustInfo\b') {
-            $security = '<security><requestedPrivileges>' + $executionLevel + '</requestedPrivileges></security>'
-            $content = [regex]::Replace($content, '(?is)</trustInfo>', $security + '</trustInfo>')
-          } else {
-            $trustInfo = '<trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges>' + $executionLevel + '</requestedPrivileges></security></trustInfo>'
-            if ($content -notmatch '(?is)</assembly>') { throw 'Windows application manifest has no assembly root.' }
-            $content = $content.Replace('</assembly>', $trustInfo + '</assembly>')
+          [xml]$manifestXml = Get-Content -Raw $manifest
+          $ns = 'urn:schemas-microsoft-com:asm.v1'
+          $assembly = $manifestXml.DocumentElement
+          if ($assembly.LocalName -ne 'assembly' -or $assembly.NamespaceURI -ne $ns) {
+            throw 'Generated Windows application manifest has an unexpected assembly namespace.'
           }
-          if ($content -notmatch 'requireAdministrator') { throw 'Could not set Windows VPN elevation manifest.' }
-          Set-Content -Path $manifest -Value $content -NoNewline
+          $trustInfo = $assembly.SelectSingleNode("./*[local-name()='trustInfo']")
+          if ($null -eq $trustInfo) {
+            $trustInfo = $manifestXml.CreateElement('trustInfo', $ns)
+            [void]$assembly.AppendChild($trustInfo)
+          }
+          $security = $trustInfo.SelectSingleNode("./*[local-name()='security']")
+          if ($null -eq $security) {
+            $security = $manifestXml.CreateElement('security', $ns)
+            [void]$trustInfo.AppendChild($security)
+          }
+          $privileges = $security.SelectSingleNode("./*[local-name()='requestedPrivileges']")
+          if ($null -eq $privileges) {
+            $privileges = $manifestXml.CreateElement('requestedPrivileges', $ns)
+            [void]$security.AppendChild($privileges)
+          }
+          $level = $privileges.SelectSingleNode("./*[local-name()='requestedExecutionLevel']")
+          if ($null -eq $level) {
+            $level = $manifestXml.CreateElement('requestedExecutionLevel', $ns)
+            [void]$privileges.AppendChild($level)
+          }
+          $level.SetAttribute('level', 'requireAdministrator')
+          $level.SetAttribute('uiAccess', 'false')
+          $settings = [System.Xml.XmlWriterSettings]::new()
+          $settings.Encoding = [System.Text.UTF8Encoding]::new($false)
+          $settings.Indent = $true
+          $writer = [System.Xml.XmlWriter]::Create((Resolve-Path $manifest), $settings)
+          try { $manifestXml.Save($writer) } finally { $writer.Dispose() }
+          [xml]$verifiedManifest = Get-Content -Raw $manifest
+          $verifiedLevel = $verifiedManifest.SelectSingleNode("//*[local-name()='requestedExecutionLevel']")
+          if ($null -eq $verifiedLevel -or $verifiedLevel.GetAttribute('level') -ne 'requireAdministrator') {
+            throw 'Windows VPN elevation manifest validation failed.'
+          }
       - name: Remove generated Flutter counter test (Unix)
         if: runner.os != 'Windows'
         working-directory: apps/zvc_flutter
@@ -127,6 +150,8 @@ jobs:
       - name: Install and launch Android APK on emulator
         if: matrix.platform == 'android'
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           target: google_apis
@@ -134,6 +159,8 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
+          emulator-boot-timeout: 600
+          disable-linux-hw-accel: true
           script: |
             adb install apps/zvc_flutter/ZVC-1.1.0-Android-x86_64.apk
             adb shell monkey -p com.zerynx.zvc 1
