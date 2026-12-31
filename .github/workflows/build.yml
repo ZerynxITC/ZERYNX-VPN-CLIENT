@@ -6,6 +6,10 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+concurrency:
+  group: zvc-final-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 jobs:
