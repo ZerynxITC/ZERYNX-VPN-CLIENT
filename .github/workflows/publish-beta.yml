@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      contains(github.event.workflow_run.head_commit.message, '[beta]')
     runs-on: ubuntu-latest
     steps:
       - name: Download Android and Windows build artifacts
@@ -24,7 +26,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
-          pattern: ZVC-1.1.0-*
+          pattern: ZVC-1.1.1-*
           merge-multiple: true
           path: release-assets
 
@@ -32,11 +34,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s release-assets/ZERYNX-VPN-CLIENT-Setup-1.1.0.exe
-          test -s release-assets/ZVC-1.1.0-Windows-x64-portable.zip
-          test -s release-assets/ZVC-1.1.0-Android-armeabi-v7a.apk
-          test -s release-assets/ZVC-1.1.0-Android-arm64-v8a.apk
-          test -s release-assets/ZVC-1.1.0-Android-x86_64.apk
+          test -s release-assets/ZERYNX-VPN-CLIENT-Setup-1.1.1.exe
+          test -s release-assets/ZVC-1.1.1-Windows-x64-portable.zip
+          test -s release-assets/ZVC-1.1.1-Android-armeabi-v7a.apk
+          test -s release-assets/ZVC-1.1.1-Android-arm64-v8a.apk
+          test -s release-assets/ZVC-1.1.1-Android-x86_64.apk
           ls -lh release-assets
 
       - name: Publish beta prerelease
@@ -45,9 +47,9 @@ jobs:
           TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          gh release create v1.1.0-beta.1 release-assets/* \
+          gh release create v1.1.1-beta.1 release-assets/* \
             --repo "${GITHUB_REPOSITORY}" \
             --target "${TARGET_SHA}" \
-            --title "ZERYNX VPN Client 1.1.0 Beta 1" \
+            --title "ZERYNX VPN Client 1.1.1 Beta 1" \
             --prerelease \
             --notes "Public beta build for Android and Windows. Please report installation, startup, tunnel, connectivity, DNS, and stability issues in GitHub Issues. This beta has passed CI build and smoke checks; real-device VPN and leak testing is still required."

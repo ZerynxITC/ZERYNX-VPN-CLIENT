@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.1 preview
+
+- Fix Android VPN service startup/stop race handling: in-flight starts are invalidated on revoke, disconnect and service destruction; stale TUN/core resources are closed before they can be committed as active.
+- Run Flutter analyze and unit tests on both Android and Windows CI jobs.
+- Make Android emulator install/launch smoke testing a required CI gate instead of allowing failures to pass silently.
+- Align Android TUN documentation with the implemented native VpnService/Xray bridge while keeping physical-device route, DNS/IPv6 leak and lifecycle validation explicitly pending.
+- Correct release automation so stable and beta publication are separately gated by explicit commit markers and use the 1.1.1 version consistently.
+- Keep the release labelled preview until physical-device tunnel routing, DNS/IPv6 leak, disconnect/rollback and network-handover tests pass.
+
+### Known limitations
+
+This is a preview, not full four-client parity or a production-verified VPN release. Android native VpnService/TUN and Windows Xray TUN/Wintun integration exist in code, but real-device traffic routing, DNS/IPv6 leak protection, route rollback, sleep/wake and network-handover validation remain outstanding. Android Always-on/boot recovery and per-app routing are not implemented. Aether/WARP, Psiphon/Tor, AmneziaWG, sing-box, TUIC, encrypted .arasc containers, protected profiles, provider announcements and advanced routing remain incomplete. Public feed results are untrusted candidates and must be tested on the user's own network.
+
 ## 1.1.0 preview
 
 - Expanded source discovery with Derafsh's periodically tested aggregate feed.

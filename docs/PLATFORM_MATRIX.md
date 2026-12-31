@@ -1,4 +1,4 @@
-# ZVC 1.1 Android + Windows preview capability matrix
+# ZVC 1.1.1 Android + Windows preview capability matrix
 
 The current release scope is **Android and Windows 10/11**. macOS and Linux are intentionally deferred; they are not built or packaged in this milestone.
 
