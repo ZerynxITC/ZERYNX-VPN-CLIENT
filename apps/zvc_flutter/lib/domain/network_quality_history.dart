@@ -153,7 +153,10 @@ class NetworkQualityHistory {
       if (value != null) values.add(value);
       if (values.isEmpty) return null;
       values.sort();
-      return values[values.length ~/ 2];
+      final middle = values.length ~/ 2;
+      return values.length.isOdd
+          ? values[middle]
+          : (values[middle - 1] + values[middle]) / 2;
     }
 
     final historicSuccess = average('success');
