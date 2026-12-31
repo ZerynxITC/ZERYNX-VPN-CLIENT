@@ -277,6 +277,9 @@ class XrayTunSession {
     }
     final original = <String, List<String>>{};
     _originalMacDns = original;
+    final backup = await _macDnsBackupFile();
+    await backup.parent.create(recursive: true);
+    await backup.writeAsString(jsonEncode(original), flush: true);
     try {
       for (final service in services) {
         final current = await Process.run(
@@ -311,8 +314,21 @@ class XrayTunSession {
   }
 
   Future<void> _restoreMacDns() async {
-    final original = _originalMacDns;
-    if (!Platform.isMacOS || original == null) return;
+    if (!Platform.isMacOS) return;
+    var original = _originalMacDns;
+    final backup = await _macDnsBackupFile();
+    if (original == null && await backup.exists()) {
+      try {
+        final decoded = jsonDecode(await backup.readAsString()) as Map<String, dynamic>;
+        original = decoded.map(
+          (key, value) => MapEntry(
+            key,
+            (value as List).map((item) => item.toString()).toList(),
+          ),
+        );
+      } catch (_) {}
+    }
+    if (original == null) return;
     var failed = false;
     for (final entry in original.entries) {
       final args = [
@@ -328,12 +344,22 @@ class XrayTunSession {
       }
     }
     _originalMacDns = null;
+    try {
+      if (await backup.exists()) await backup.delete();
+    } catch (_) {}
     await Process.run('dscacheutil', ['-flushcache']);
     await Process.run('killall', ['-HUP', 'mDNSResponder']);
     if (failed) {
       lastError = 'The tunnel stopped, but macOS DNS settings could not be fully restored. Set DNS back to Automatic in Network Settings.';
     }
   }
+
+  Future<File> _macDnsBackupFile() async {
+    final root = await getApplicationSupportDirectory();
+    return File('${root.path}/zvc/mac-dns-backup.json');
+  }
+
+  Future<void> recoverPreviousSystemDns() => _restoreMacDns();
 
   Future<void> _deleteConfig() async {
     final file = _configFile;
