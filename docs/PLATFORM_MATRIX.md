@@ -1,10 +1,10 @@
-# ZVC 1.0 platform capability and release gates
+# ZVC 1.1 preview platform capability matrix
 
 This matrix is intentionally evidence-based. A feature is not marked complete because a control or screen exists; it must have a working platform adapter and an automated or reproducible integration test.
 
 ## Current implementation
 
-- Manual profile import, local profile collection and HTTPS subscription management are wired into the Flutter UI. Collections can be exported back to the clipboard; exported content contains connection credentials and must be handled as a secret. Subscription metadata, URLs and raw profile material are stored through encrypted platform secure storage. HTTPS downloads are bounded (2 MiB), time-limited, redirect-revalidated and support refresh, enable/disable and deletion.
+- Curated source discovery now includes the Derafsh tested aggregate subscription feed, Derafsh's public Telegram preview channels and community-accepted sources, plus PattNG's public channel. Telegram HTML entities are decoded before URI extraction. The app still treats all returned configs as untrusted and re-tests candidates on the current network. Manual profile import, local profile collection and HTTPS subscription management are wired into the Flutter UI. Collections can be exported back to the clipboard; exported content contains connection credentials and must be handled as a secret. Subscription metadata, URLs and raw profile material are stored through encrypted platform secure storage. HTTPS downloads are bounded (2 MiB), time-limited, redirect-revalidated and support refresh, enable/disable and deletion.
 - Parsers and Xray outbound adapters cover VLESS, VMess, Trojan, Shadowsocks, Hysteria2, AnyTLS, SOCKS, HTTP, WireGuard and MASQUE. WireGuard text/URI import preserves interface addresses, DNS, MTU, peer keys, keepalive, allowed IPs and reserved bytes.
 - Desktop Smart Connect ranks candidates after Xray-backed HTTPS probes. A successful probe is explicitly distinct from a live system tunnel.
 - Desktop connect now generates a native Xray TUN config, validates it with the pinned core before launch, configures IPv4/IPv6 routing, DoH DNS routing and private-LAN bypass, bootstraps the proxy endpoint through DoH, and compares system-route egress IP against the selected proxy egress before reporting connected. Windows uses WFP DNS leak protection; Linux uses systemd-resolved; macOS DNS settings are backed up, changed for the tunnel and restored on disconnect/recovery. These paths remain subject to CI and real-device validation, including elevated permissions and rollback tests.
@@ -23,7 +23,11 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 
 The desktop tunnel path generates a current-schema Xray TUN configuration, validates it with `xray run -test`, launches the core and compares system-route egress with the selected proxy egress before reporting connected. This is implemented but is not production-verified until all platform builds, real-device route/DNS rollback tests, kill-switch/leak tests and sleep/network-handover tests pass. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel. WireGuard and MASQUE outbound generation exists, but live handshake verification remains pending.
 
-## Version 1.0 release gates
+## Four-client parity release gates
+
+See [FOUR_CLIENT_PARITY.md](FOUR_CLIENT_PARITY.md) for the complete capability inventory and acceptance criteria across Derafsh, ArasClient, PattNG and PattN.
+
+
 
 ### Shared product layer
 - Multi-subscription management with bounded downloads, update scheduling, cache/ETag handling and per-source status.
