@@ -92,7 +92,6 @@ jobs:
         working-directory: apps/zvc_flutter
         run: flutter pub get
       - name: Analyze and test
-        if: matrix.platform == 'windows'
         working-directory: apps/zvc_flutter
         run: |
           flutter analyze --no-fatal-infos
