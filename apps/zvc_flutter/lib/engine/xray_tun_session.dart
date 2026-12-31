@@ -45,7 +45,11 @@ class XrayTunSession {
     if (!const {'windows', 'linux', 'macos'}.contains(Platform.operatingSystem)) {
       throw UnsupportedError('Native Xray TUN is not available on this platform');
     }
+    await recoverPreviousSystemDns();
     await disconnect();
+    if (_originalMacDns != null) {
+      throw StateError('Could not restore previous macOS DNS settings; refusing to start another tunnel.');
+    }
     state = XrayTunnelState.starting;
     lastError = null;
     try {
@@ -371,6 +375,8 @@ class XrayTunSession {
     await Process.run('killall', ['-HUP', 'mDNSResponder']);
     if (failed) {
       lastError = 'The tunnel stopped, but macOS DNS settings could not be fully restored. Set DNS back to Automatic in Network Settings.';
+    } else {
+      lastError = null;
     }
   }
 
