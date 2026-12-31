@@ -125,6 +125,7 @@ class XrayConfigBuilder {
       'trojan' => _trojan(rawUri),
       'ss' => _shadowsocks(rawUri),
       'hy2' || 'hysteria2' => _hysteria2(rawUri),
+      'anytls' => _anytls(rawUri),
       'socks' || 'socks5' => _socks(rawUri),
       'http' || 'https' => _httpProxy(rawUri),
       'wireguard' || 'wg' => _wireguard(rawUri),
