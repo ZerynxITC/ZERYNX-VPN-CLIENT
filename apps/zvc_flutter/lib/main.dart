@@ -151,10 +151,7 @@ class _DashboardPageState extends State<DashboardPage> {
             : 'Starting the local Xray engine for protocol-level HTTPS probes…';
       });
 
-      final candidates = result.candidates
-          .where((c) => c.host != null && c.port != null && c.rawUri != null)
-          .take(300)
-          .toList(growable: false);
+      final candidates = _balancedProbeBatch(result.candidates, limit: 300);
       final queue = List<ConfigCandidate>.from(candidates);
       final measured = <ConfigCandidate>[];
 
@@ -198,7 +195,9 @@ class _DashboardPageState extends State<DashboardPage> {
               latencyMs: probe.latencyMs,
               downloadMbps: probe.downloadMbps,
               successRate: probe.success ? 1 : 0,
-              stability: probe.success ? 1 : 0,
+              packetLossPercent: probe.packetLossPercent,
+              stability: probe.stability,
+              successRate: probe.successRate,
               protocolVerified: probe.success,
               lastTestedAt: DateTime.now(),
             );
@@ -214,10 +213,16 @@ class _DashboardPageState extends State<DashboardPage> {
       }
 
       await Future.wait(List.generate(3, (_) => worker()));
-      final ranked = const CandidateRanker().rank(measured);
+      final ranker = const CandidateRanker();
+      final shortlist = Platform.isAndroid
+          ? ranker.rank(measured)
+              .where((item) => item.candidate.latencyMs != null)
+              .take(20)
+              .toList(growable: false)
+          : ranker.bestVerified(measured, limit: 20);
       if (!mounted) return;
       setState(() {
-        _ranked = ranked;
+        _ranked = shortlist;
         _status = Platform.isAndroid
             ? 'Endpoint preflight complete. Full Android VPN tunnel is not enabled in this build.'
             : 'Protocol-level HTTPS verification complete.';
@@ -229,6 +234,37 @@ class _DashboardPageState extends State<DashboardPage> {
       engine.dispose();
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  List<ConfigCandidate> _balancedProbeBatch(
+    List<ConfigCandidate> candidates, {
+    required int limit,
+  }) {
+    final buckets = <String, List<ConfigCandidate>>{};
+    for (final candidate in candidates) {
+      if (candidate.host == null ||
+          candidate.port == null ||
+          candidate.rawUri == null) {
+        continue;
+      }
+      final key = candidate.sourceId + ':' + candidate.protocol.name;
+      (buckets[key] ??= <ConfigCandidate>[]).add(candidate);
+    }
+    final keys = buckets.keys.toList()..sort();
+    final selected = <ConfigCandidate>[];
+    var cursor = 0;
+    while (selected.length < limit && keys.isNotEmpty) {
+      if (cursor >= keys.length) cursor = 0;
+      final key = keys[cursor];
+      final bucket = buckets[key]!;
+      if (bucket.isEmpty) {
+        keys.removeAt(cursor);
+        continue;
+      }
+      selected.add(bucket.removeAt(0));
+      cursor++;
+    }
+    return selected;
   }
 
   @override
@@ -399,7 +435,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             ),
                           )
                         : ListView.separated(
-                            itemCount: _ranked.length.clamp(0, 60),
+                            itemCount: _ranked.length.clamp(0, 20),
                             separatorBuilder: (_, __) =>
                                 const Divider(color: Color(0xFF1D2939)),
                             itemBuilder: (context, index) {
