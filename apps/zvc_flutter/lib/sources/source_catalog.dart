@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class SourceDefinition {
   const SourceDefinition(this.id, this.url);
   final String id;
@@ -68,3 +70,48 @@ const publicSources = <SourceDefinition>[
   // Community/developer channel; retained as a discovery source only if it posts share links.
   SourceDefinition('telegram-patt-channel', 'https://t.me/s/patt_channel_x'),
 ];
+
+/// Reads Derafsh's public moderation manifest. Only accepted/active channel
+/// handles are converted to Telegram preview URLs; rejected and pending
+/// submissions are intentionally excluded.
+List<SourceDefinition> parseDerafshChannelManifest(String jsonText) {
+  try {
+    final decoded = jsonDecode(jsonText);
+    if (decoded is! Map<String, dynamic>) return const [];
+    final handles = <String>{};
+    final accepted = decoded['accepted'];
+    if (accepted is Map) {
+      for (final key in accepted.keys) {
+        if (key is String) handles.add(key);
+      }
+    }
+    final activeSources = decoded['sources'];
+    if (activeSources is List) {
+      for (final item in activeSources) {
+        if (item is String) handles.add(item);
+      }
+    }
+    final rejected = decoded['rejected'];
+    if (rejected is Map) {
+      for (final key in rejected.keys) {
+        if (key is String) handles.remove(key);
+      }
+    }
+    final normalized = handles
+        .map((handle) => handle.trim())
+        .where((handle) => RegExp(r'^[A-Za-z0-9_]{5,32}$').hasMatch(handle))
+        .map((handle) => handle.toLowerCase())
+        .toSet()
+        .toList()
+      ..sort();
+    return normalized
+        .take(100)
+        .map((handle) => SourceDefinition(
+              'telegram-community-$handle',
+              'https://t.me/s/$handle',
+            ))
+        .toList(growable: false);
+  } catch (_) {
+    return const [];
+  }
+}
