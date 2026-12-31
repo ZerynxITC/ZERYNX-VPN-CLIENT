@@ -4,6 +4,10 @@
 
 > **Status: foundation preview, not a working VPN client yet.** This initial commit establishes the visual shell, a deterministic ranking primitive and CI build matrix. Public-source collection, protocol-core integration, system tunnelling, platform-specific permissions, leak tests and signed production releases are still under development.
 
+Current desktop builds now include a local Xray-backed HTTPS preflight path for supported share links. This is a benchmark path only: it does not yet install an OS-wide proxy or TUN/VPN session. Android currently reports TCP endpoint reachability only.
+
+See [the platform capability matrix and v1.0 release gates](docs/PLATFORM_MATRIX.md) for exact per-device support and what remains before a production release.
+
 ## Product goals
 - Discover curated public feeds and user-managed sources.
 - Parse, validate, deduplicate and quarantine untrusted configuration data.
