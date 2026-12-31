@@ -62,12 +62,12 @@ void main() {
 
   test('best shortlist removes duplicate endpoints and caps each protocol', () {
     final candidates = <ConfigCandidate>[
-      candidate('one', host: 'one.example', exitIp: '203.0.113.10', countryCode: 'DE'),
-      candidate('duplicate', host: 'one.example', exitIp: '203.0.113.10', countryCode: 'DE'),
-      candidate('two', host: 'two.example', exitIp: '203.0.113.20', countryCode: 'DE'),
+      candidate('one', host: 'one.example', exitIp: '203.0.113.10', countryCode: 'DE', latency: 40),
+      candidate('duplicate', host: 'one.example', exitIp: '203.0.113.10', countryCode: 'DE', latency: 200),
+      candidate('two', host: 'two.example', exitIp: '203.0.113.20', countryCode: 'DE', latency: 50),
       candidate('three', host: 'three.example', exitIp: '203.0.114.10', countryCode: 'NL'),
-      candidate('four', host: 'four.example', exitIp: '203.0.113.30', countryCode: 'DE'),
-      candidate('five', host: 'five.example', exitIp: '203.0.113.40', countryCode: 'DE'),
+      candidate('four', host: 'four.example', exitIp: '203.0.113.30', countryCode: 'DE', latency: 60),
+      candidate('five', host: 'five.example', exitIp: '203.0.113.40', countryCode: 'DE', latency: 70),
       candidate('tcp', host: 'tcp.example', verified: false),
     ];
     final best = ranker.bestVerified(
