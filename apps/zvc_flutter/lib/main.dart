@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'domain/candidate_ranker.dart';
 import 'domain/config_candidate.dart';
 import 'sources/source_manager.dart';
 import 'engine/xray_benchmark_engine.dart';
+import 'engine/xray_local_proxy_session.dart';
 import 'subscriptions/subscription_page.dart';
 import 'subscriptions/subscription_repository.dart';
 
@@ -46,6 +48,47 @@ class _DashboardPageState extends State<DashboardPage> {
   int _discovered = 0;
   int _tested = 0;
   List<RankedCandidate> _ranked = const [];
+  XrayLocalProxySession? _proxySession;
+
+  Future<void> _connectCandidate(ConfigCandidate candidate) async {
+    if (Platform.isAndroid) {
+      setState(() => _status = 'Android VPN tunnel adapter is not available in this build.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _status = 'Starting Xray and verifying HTTPS through the selected profile…';
+    });
+    final session = _proxySession ??= XrayLocalProxySession();
+    try {
+      await session.connect(candidate);
+      if (!mounted) return;
+      setState(() {
+        _status = 'Local proxy active at ${session.proxyAddress}. Configure your device/app proxy manually; this is not a system-wide VPN.';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _status = 'Connection failed: ${error.runtimeType}');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _disconnectProxy() async {
+    final session = _proxySession;
+    if (session == null) return;
+    setState(() {
+      _busy = true;
+      _status = 'Stopping local proxy…';
+    });
+    try {
+      await session.disconnect();
+      if (mounted) setState(() => _status = 'Local proxy disconnected.');
+    } catch (error) {
+      if (mounted) setState(() => _status = 'Disconnect failed: ${error.runtimeType}');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _discoverAndPreflight() async {
     if (_busy) return;
@@ -151,6 +194,13 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   @override
+  void dispose() {
+    final session = _proxySession;
+    if (session != null) unawaited(session.dispose());
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width > 780;
     return Scaffold(
@@ -203,6 +253,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             repository: SubscriptionRepository(
                               store: FlutterSecretStore(),
                             ),
+                            onProfileSelected: _connectCandidate,
                           ),
                         ),
                       ),
@@ -244,6 +295,15 @@ class _DashboardPageState extends State<DashboardPage> {
                   Text(_status,
                       style: const TextStyle(
                           color: Color(0xFF55E6D0), fontSize: 12)),
+                  if (_proxySession?.isConnected == true)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _busy ? null : _disconnectProxy,
+                        icon: const Icon(Icons.stop_circle_outlined),
+                        label: const Text('DISCONNECT LOCAL PROXY'),
+                      ),
+                    ),
                   if (_busy) ...[
                     const SizedBox(height: 10),
                     const LinearProgressIndicator(minHeight: 3),
@@ -310,7 +370,10 @@ class _DashboardPageState extends State<DashboardPage> {
                                   style: const TextStyle(
                                       color: Color(0xFF718096), fontSize: 10),
                                 ),
-                                trailing: Text(
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
                                   c.latencyMs == null
                                       ? 'OFFLINE'
                                       : '${c.latencyMs!.toStringAsFixed(0)} ms',
@@ -321,6 +384,12 @@ class _DashboardPageState extends State<DashboardPage> {
                                     fontWeight: FontWeight.w700,
                                     fontSize: 11,
                                   ),
+                                    IconButton(
+                                      tooltip: 'Connect using local proxy',
+                                      onPressed: _busy ? null : () => _connectCandidate(c),
+                                      icon: const Icon(Icons.play_circle_outline),
+                                    ),
+                                  ],
                                 ),
                               );
                             },
