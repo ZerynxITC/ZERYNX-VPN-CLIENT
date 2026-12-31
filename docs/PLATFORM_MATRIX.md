@@ -6,7 +6,7 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 
 - Manual profile import and collection management are wired into the Flutter UI. Subscription metadata, URLs and raw profile material are stored through the encrypted platform secure-storage plugin. HTTPS subscriptions support bounded downloads (2 MiB), timeouts, redirect revalidation, refresh, enable/disable and deletion.
 - Standard WireGuard text configs and URI links are parsed into Xray WireGuard outbound profiles.
-- Desktop users can start a persistent Xray-backed local HTTP proxy after an HTTPS probe succeeds. The app displays its loopback address and provides a disconnect/cleanup action. This does not change operating-system proxy settings and is not a full-device VPN.
+- Desktop users can start an Xray process using a generated TUN inbound configuration. Startup validates the configuration with the pinned core, checks the local listener, and attempts end-to-end system-route exit-IP verification. This path is implemented in code but remains subject to CI/runtime validation on each OS and appropriate TUN privileges; it is not yet a verified production-ready tunnel on every desktop OS.
 
 | Capability | Windows 10/11 | macOS | Linux | Android |
 |---|---|---|---|---|
@@ -15,11 +15,11 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 | Bounded endpoint TCP preflight | Implemented | Implemented | Implemented | Implemented |
 | Xray process bootstrap with pinned SHA-256 | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
 | Real HTTPS request through a local Xray proxy | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
-| OS-wide VPN/TUN connection | Not implemented | Not implemented | Not implemented | Not implemented |
+| OS-wide VPN/TUN connection | Implemented in code; runtime validation pending | Implemented in code; DNS rollback and runtime validation pending | Implemented in code; systemd-resolved/TUN permission validation pending | Not implemented |
 | Auto-connect and persistent profiles | Not implemented | Not implemented | Not implemented | Not implemented |
 | Per-app routing / split tunnelling | Not implemented | Not implemented | Not implemented | Not implemented |
 
-The desktop probe starts a local Xray HTTP proxy and verifies HTTPS through it. It does **not** install a system proxy, create a TUN interface, or provide an always-on VPN session. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel. WireGuard outbound JSON generation is implemented against the documented Xray schema, but live handshake verification remains pending.
+The desktop tunnel path now generates and validates an Xray TUN configuration, launches the core, and compares the direct system exit IP with the selected proxy exit IP before reporting connected. These checks are implemented but have not yet been confirmed by successful platform CI/runtime tests in this release candidate; do not treat the feature as production-verified until all OS-specific permission, route rollback, DNS restoration and leak tests pass. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel. WireGuard outbound JSON generation is implemented against the Xray schema, but live handshake verification remains pending.
 
 ## Version 1.0 release gates
 
