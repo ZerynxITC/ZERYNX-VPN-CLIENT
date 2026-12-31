@@ -1,3 +1,4 @@
+# Release validation trigger: run the full Android and Windows verification pipeline.
 name: ZVC Build
 
 on:
