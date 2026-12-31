@@ -21,6 +21,8 @@ class ZvcVpnService : VpnService() {
         @Volatile var tunnelError: String? = null
     }
 
+    private val tunnelLock = Any()
+    @Volatile private var startGeneration: Long = 0
     private var vpnInterface: ParcelFileDescriptor? = null
     private var controller: CoreController? = null
     private val callback = object : CoreCallbackHandler {
@@ -39,30 +41,38 @@ class ZvcVpnService : VpnService() {
             ACTION_CONNECT -> {
                 val config = intent.getStringExtra(EXTRA_CONFIG)
                 if (config.isNullOrBlank()) {
-                    tunnelState = "failed"
-                    tunnelError = "Missing Xray configuration"
+                    synchronized(tunnelLock) {
+                        tunnelState = "failed"
+                        tunnelError = "Missing Xray configuration"
+                    }
                     stopSelf()
                     return START_NOT_STICKY
                 }
                 createNotificationChannel()
                 startForeground(42, buildNotification())
-                if (tunnelState == "starting") {
-                    tunnelError = "A VPN startup is already in progress"
-                    updateNotification("Connection startup already in progress")
-                    return START_NOT_STICKY
+
+                val generation: Long
+                synchronized(tunnelLock) {
+                    if (tunnelState == "starting") {
+                        updateNotification("Connection startup already in progress")
+                        return START_NOT_STICKY
+                    }
+                    if (tunnelState == "connected") stopTunnelLocked()
+                    startGeneration += 1
+                    generation = startGeneration
+                    tunnelState = "starting"
+                    tunnelError = null
                 }
-                if (tunnelState == "connected") stopTunnel()
-                tunnelState = "starting"
-                Thread({ startTunnel(config) }, "zvc-xray-start").start()
+                Thread({ startTunnel(config, generation) }, "zvc-xray-start").start()
                 return START_NOT_STICKY
             }
             else -> return START_NOT_STICKY
         }
     }
 
-    private fun startTunnel(config: String) {
-        tunnelState = "starting"
-        tunnelError = null
+    private fun startTunnel(config: String, generation: Long) {
+        var pendingInterface: ParcelFileDescriptor? = null
+        var pendingController: CoreController? = null
         try {
             Seq.setContext(applicationContext)
             Libv2ray.initCoreEnv(filesDir.absolutePath, packageName)
@@ -75,23 +85,53 @@ class ZvcVpnService : VpnService() {
                 .addAddress("fd00:7a76:63::1", 126)
                 .addRoute("::", 0)
                 .addDisallowedApplication(packageName)
-            vpnInterface = builder.establish()
+
+            pendingInterface = builder.establish()
                 ?: throw IllegalStateException("Android refused to establish the VPN interface")
-            val core = Libv2ray.newCoreController(callback)
-            controller = core
-            core.startLoop(config, vpnInterface!!.fd)
-            if (!core.isRunning) {
+
+            ensureCurrentGeneration(generation)
+            pendingController = Libv2ray.newCoreController(callback)
+            pendingController.startLoop(config, pendingInterface.fd)
+            if (!pendingController.isRunning) {
                 throw IllegalStateException("Xray core did not enter the running state")
             }
-            tunnelState = "connected"
+
+            synchronized(tunnelLock) {
+                if (generation != startGeneration) {
+                    throw IllegalStateException("VPN startup was cancelled")
+                }
+                vpnInterface = pendingInterface
+                controller = pendingController
+                pendingInterface = null
+                pendingController = null
+                tunnelState = "connected"
+                tunnelError = null
+            }
             updateNotification("Connected • Xray TUN active")
         } catch (error: Throwable) {
-            val failure = error.message ?: error.javaClass.simpleName
-            stopTunnel()
-            tunnelError = failure
-            tunnelState = "failed"
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            try { pendingController?.stopLoop() } catch (_: Throwable) {}
+            try { pendingInterface?.close() } catch (_: Throwable) {}
+            val shouldStop = synchronized(tunnelLock) {
+                if (generation != startGeneration) {
+                    false
+                } else {
+                    tunnelError = error.message ?: error.javaClass.simpleName
+                    tunnelState = "failed"
+                    true
+                }
+            }
+            if (shouldStop) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        }
+    }
+
+    private fun ensureCurrentGeneration(generation: Long) {
+        synchronized(tunnelLock) {
+            if (generation != startGeneration) {
+                throw IllegalStateException("VPN startup was cancelled")
+            }
         }
     }
 
@@ -127,6 +167,15 @@ class ZvcVpnService : VpnService() {
     }
 
     private fun stopTunnel() {
+        synchronized(tunnelLock) {
+            stopTunnelLocked()
+        }
+        stopForeground(STOP_FOREGROUND_REMOVE)
+    }
+
+    private fun stopTunnelLocked() {
+        // Invalidate any in-flight start before closing the active TUN/core.
+        startGeneration += 1
         tunnelState = "stopping"
         try {
             controller?.stopLoop()
@@ -139,7 +188,7 @@ class ZvcVpnService : VpnService() {
         }
         vpnInterface = null
         tunnelState = "disconnected"
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        tunnelError = null
     }
 
     override fun onRevoke() {
