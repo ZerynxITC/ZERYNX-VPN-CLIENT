@@ -56,7 +56,7 @@ void main() {
     final stream = outbound['streamSettings'] as Map;
     expect(outbound['protocol'], 'vless');
     expect((outbound['settings'] as Map)['address'], 'edge.example');
-    expect(stream['network'], 'ws');
+    expect(stream['method'], 'websocket');
     expect(stream['security'], 'reality');
     expect((stream['realitySettings'] as Map)['publicKey'], 'public-key');
     expect((stream['wsSettings'] as Map)['path'], '/gateway');
@@ -107,7 +107,7 @@ void main() {
     );
     final outbound = (config['outbounds'] as List).first as Map;
     final stream = outbound['streamSettings'] as Map;
-    expect(stream['network'], 'xhttp');
+    expect(stream['method'], 'xhttp');
     final settings = stream['xhttpSettings'] as Map;
     expect(settings['mode'], 'packet-up');
     expect((settings['extra'] as Map)['scMaxEachPostBytes'], 1000000);
@@ -128,7 +128,7 @@ void main() {
     final outbound = (config['outbounds'] as List).first as Map;
     expect(outbound['protocol'], 'vmess');
     expect((outbound['settings'] as Map)['port'], 8443);
-    expect((outbound['streamSettings'] as Map)['network'], 'grpc');
+    expect((outbound['streamSettings'] as Map)['method'], 'grpc');
   });
 
   test('builds Trojan TLS and Shadowsocks SIP002 links', () {
@@ -223,7 +223,7 @@ void main() {
     final outbound = (config['outbounds'] as List).first as Map;
     expect(outbound['protocol'], 'masque');
     final stream = outbound['streamSettings'] as Map;
-    expect(stream['network'], 'masque');
+    expect(stream['method'], 'masque');
     expect(stream['security'], 'tls');
     expect((stream['tlsSettings'] as Map)['alpn'], ['h3']);
     final settings = stream['masqueSettings'] as Map;
