@@ -88,7 +88,8 @@ class NetworkQualityHistory {
         'ok': candidate.protocolVerified == true ? 1 : 0,
         'latency': candidate.latencyMs,
         'speed': candidate.downloadMbps,
-        'loss': candidate.packetLossPercent,
+        'probeFailure': candidate.probeFailurePercent,
+        'packetLoss': candidate.packetLossPercent,
         'success': candidate.successRate,
         'stability': candidate.stability,
       });
@@ -157,7 +158,7 @@ class NetworkQualityHistory {
 
     final historicSuccess = average('success');
     final historicStability = average('stability');
-    final historicLoss = average('loss');
+    final historicProbeFailure = average('probeFailure');
     final currentSuccess = current.successRate;
     final currentStability = current.stability;
     final blendedSuccess = currentSuccess == null
@@ -170,16 +171,16 @@ class NetworkQualityHistory {
         : historicStability == null
             ? currentStability
             : currentStability * .7 + historicStability * .3;
-    final blendedLoss = current.packetLossPercent == null
-        ? historicLoss
-        : historicLoss == null
-            ? current.packetLossPercent
-            : current.packetLossPercent! * .7 + historicLoss * .3;
+    final blendedProbeFailure = current.probeFailurePercent == null
+        ? historicProbeFailure
+        : historicProbeFailure == null
+            ? current.probeFailurePercent
+            : current.probeFailurePercent! * .7 + historicProbeFailure * .3;
 
     return current.copyWith(
       latencyMs: medianWithCurrent('latency', current.latencyMs),
       downloadMbps: medianWithCurrent('speed', current.downloadMbps),
-      packetLossPercent: blendedLoss,
+      probeFailurePercent: blendedProbeFailure,
       successRate: blendedSuccess,
       stability: blendedStability,
     );
