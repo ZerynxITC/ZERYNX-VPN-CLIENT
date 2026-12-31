@@ -34,6 +34,17 @@ void main() {
     expect(result, hasLength(1));
   });
 
+  test('parses WireGuard endpoint share links', () {
+    final candidate = parser.parseUri(
+      'wireguard://private-key@wg.example:51820?publickey=server-public',
+      sourceId: 'fixture',
+    );
+    expect(candidate, isNotNull);
+    expect(candidate!.protocol, CandidateProtocol.wireguard);
+    expect(candidate.host, 'wg.example');
+    expect(candidate.port, 51820);
+  });
+
   test('parses SOCKS5 and HTTP proxy profiles', () {
     final socks = parser.parseUri(
       'socks5://user:pass@socks.example:1080#SOCKS',
