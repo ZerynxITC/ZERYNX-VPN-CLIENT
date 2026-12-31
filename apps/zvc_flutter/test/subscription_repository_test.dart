@@ -1,0 +1,90 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zvc/subscriptions/subscription_repository.dart';
+
+class MemorySecretStore implements SecretStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    values.remove(key);
+  }
+}
+
+void main() {
+  late MemorySecretStore store;
+  late SubscriptionRepository repository;
+
+  setUp(() {
+    store = MemorySecretStore();
+    repository = SubscriptionRepository(
+      store: store,
+      clock: () => DateTime.utc(2026, 12, 31),
+    );
+  });
+
+  test('imports profile text into encrypted storage and reloads it', () async {
+    const text = 'vless://00000000-0000-0000-0000-000000000001@edge.example:443#DE-Berlin';
+    final entry = await repository.importText(name: 'Personal', text: text);
+
+    expect(entry.kind, 'local');
+    expect(entry.profileCount, 1);
+    expect(store.values.values, contains(text));
+
+    final profiles = await repository.profiles(entry.id);
+    expect(profiles, hasLength(1));
+    expect(profiles.single.host, 'edge.example');
+  });
+
+  test('validates remote URLs and stores remote subscription metadata', () async {
+    await expectLater(
+      repository.addRemote(name: 'Bad', url: 'http://example.com/sub'),
+      throwsFormatException,
+    );
+    final entry = await repository.addRemote(
+      name: 'Remote',
+      url: 'https://example.com/subscription',
+    );
+    expect(entry.kind, 'remote');
+    expect(entry.profileCount, 0);
+
+    await repository.storeDownloadedContent(
+      entry.id,
+      'trojan://secret@node.example:443#NL',
+    );
+    final refreshed = (await repository.list()).single;
+    expect(refreshed.profileCount, 1);
+    expect(refreshed.updatedAt, DateTime.utc(2026, 12, 31));
+  });
+
+  test('supports enable/disable and complete removal', () async {
+    final entry = await repository.importText(
+      name: 'Temporary',
+      text: 'socks5://user:pass@proxy.example:1080',
+    );
+    await repository.setEnabled(entry.id, false);
+    expect((await repository.list()).single.enabled, isFalse);
+
+    await repository.remove(entry.id);
+    expect(await repository.list(), isEmpty);
+    expect(store.values.keys.any((key) => key.endsWith(entry.id)), isFalse);
+  });
+
+  test('rejects unsupported content and oversized imports', () async {
+    await expectLater(
+      repository.importText(name: 'Invalid', text: 'not a config'),
+      throwsFormatException,
+    );
+    await expectLater(
+      repository.importText(name: 'Large', text: 'x' * (2 * 1024 * 1024 + 1)),
+      throwsFormatException,
+    );
+  });
+}
