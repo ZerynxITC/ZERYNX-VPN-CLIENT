@@ -11,6 +11,7 @@ import 'domain/config_candidate.dart';
 import 'domain/network_quality_history.dart';
 import 'sources/source_manager.dart';
 import 'engine/xray_benchmark_engine.dart';
+import 'engine/xray_config_builder.dart';
 import 'engine/xray_tun_session.dart';
 import 'subscriptions/subscription_page.dart';
 import 'subscriptions/subscription_repository.dart';
@@ -104,10 +105,18 @@ class _DashboardPageState extends State<DashboardPage> {
         await _androidVpnChannel.invokeMethod<void>('connect', {
           'config': jsonEncode(config),
         });
-        await Future<void>.delayed(const Duration(seconds: 2));
-        final status = await _androidVpnChannel.invokeMapMethod<String, dynamic>('status');
+        Map<String, dynamic>? status;
+        final deadline = DateTime.now().add(const Duration(seconds: 25));
+        do {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          status = await _androidVpnChannel.invokeMapMethod<String, dynamic>('status');
+          if (status?['state'] == 'connected') break;
+          if (status?['state'] == 'disconnected' || status?['state'] == 'failed') {
+            throw StateError(status?['error']?.toString() ?? 'Android TUN failed to start');
+          }
+        } while (DateTime.now().isBefore(deadline));
         if (status?['state'] != 'connected') {
-          throw StateError(status?['error']?.toString() ?? 'Android TUN did not report a connected state');
+          throw StateError(status?['error']?.toString() ?? 'Android TUN startup timed out');
         }
         if (!mounted) return;
         setState(() {
@@ -184,7 +193,7 @@ class _DashboardPageState extends State<DashboardPage> {
         _sourcesFailed = result.sourcesFailed;
         _discovered = result.candidates.length;
         _status = Platform.isAndroid
-            ? 'Checking public endpoint reachability…'
+            ? 'Testing candidates through the native Android Xray core…'
             : 'Starting the local Xray engine for protocol-level HTTPS probes…';
       });
 
