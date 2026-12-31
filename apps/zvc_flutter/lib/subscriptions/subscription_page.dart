@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../domain/config_candidate.dart';
 import 'subscription_repository.dart';
@@ -249,6 +250,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
+  Future<void> _copyCollection(SubscriptionEntry entry) async {
+    try {
+      final content = await widget.repository.exportText(entry.id);
+      await Clipboard.setData(ClipboardData(text: content));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Exported \${entry.name} to clipboard')),
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Export failed: $error');
+    }
+  }
+
   Future<void> _setEnabled(SubscriptionEntry entry, bool enabled) async {
     try {
       await widget.repository.setEnabled(entry.id, enabled);
@@ -351,10 +366,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                     '${entry.kind.toUpperCase()} • ${entry.profileCount} profiles',
                                   ),
                                   trailing: SizedBox(
-                                    width: 152,
+                                    width: 192,
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
+                                        IconButton(
+                                          tooltip: 'Export collection to clipboard',
+                                          onPressed: () => _copyCollection(entry),
+                                          icon: const Icon(Icons.ios_share),
+                                        ),
                                         if (entry.kind == 'remote')
                                           IconButton(
                                             tooltip: 'Sync now',
