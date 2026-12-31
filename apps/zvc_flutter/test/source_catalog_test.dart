@@ -11,6 +11,32 @@ void main() {
       expect(ids.length, greaterThanOrEqualTo(40));
     });
 
+    test('Derafsh manifest contributes only accepted, active, safe channel handles', () {
+      const manifest = '''
+        {
+          "accepted": {
+            "fastkanfig": {"name": "fastkanfig"},
+            "DailyCFG": {"name": "DailyCfg"}
+          },
+          "sources": ["privatevpns", "new_channel_01", "../invalid", "bad-name"],
+          "rejected": {"fastkanfig": {"ok": 0}},
+          "pending": {"pending_channel": {"name": "pending_channel"}}
+        }
+      ''';
+      final dynamicSources = parseDerafshChannelManifest(manifest);
+      final urls = dynamicSources.map((source) => source.url).toSet();
+      expect(urls, contains('https://t.me/s/dailycfg'));
+      expect(urls, contains('https://t.me/s/privatevpns'));
+      expect(urls, contains('https://t.me/s/new_channel_01'));
+      expect(urls, isNot(contains('https://t.me/s/fastkanfig')));
+      expect(urls, isNot(contains('https://t.me/s/pending_channel')));
+      expect(dynamicSources.any((source) => source.url.contains('..')), isFalse);
+    });
+
+    test('malformed Derafsh manifests return an empty source list', () {
+      expect(parseDerafshChannelManifest('{broken'), isEmpty);
+    });
+
     test('source identifiers are unique and all source URLs use HTTPS', () {
       final ids = publicSources.map((source) => source.id).toList();
       expect(ids.toSet(), hasLength(ids.length));
