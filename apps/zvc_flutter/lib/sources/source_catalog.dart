@@ -55,17 +55,6 @@ const publicSources = <SourceDefinition>[
   SourceDefinition('telegram-i10vpn', 'https://t.me/s/i10VPN'),
 
   // Additional channels accepted by Derafsh's community moderation workflow.
-  SourceDefinition('telegram-dailycfg', 'https://t.me/s/dailycfg'),
-  SourceDefinition('telegram-fastkanfig', 'https://t.me/s/fastkanfig'),
-  SourceDefinition('telegram-freakconfig', 'https://t.me/s/freakconfig'),
-  SourceDefinition('telegram-marambashi', 'https://t.me/s/marambashi'),
-  SourceDefinition('telegram-persianvpnhub', 'https://t.me/s/persianvpnhub'),
-  SourceDefinition('telegram-taziyanteam', 'https://t.me/s/taziyanteam'),
-  SourceDefinition('telegram-v2ray-alpha', 'https://t.me/s/v2ray_alpha'),
-  SourceDefinition('telegram-v2ray-dalghak', 'https://t.me/s/v2ray_dalghak'),
-  SourceDefinition('telegram-v2raybaaz', 'https://t.me/s/v2raybaaz'),
-  SourceDefinition('telegram-v2rayngvpn', 'https://t.me/s/v2rayngvpn'),
-  SourceDefinition('telegram-vpnine1', 'https://t.me/s/vpnine1'),
 
   // Community/developer channel; retained as a discovery source only if it posts share links.
   SourceDefinition('telegram-patt-channel', 'https://t.me/s/patt_channel_x'),
@@ -92,15 +81,30 @@ List<SourceDefinition> parseDerafshChannelManifest(String jsonText) {
       }
     }
     final rejected = decoded['rejected'];
-    if (rejected is Map) {
-      for (final key in rejected.keys) {
-        if (key is String) handles.remove(key);
-      }
-    }
+    final rejectedHandles = rejected is Map
+        ? rejected.keys
+            .whereType<String>()
+            .map((handle) => handle.toLowerCase())
+            .toSet()
+        : <String>{};
     final normalized = handles
-        .map((handle) => handle.trim())
-        .where((handle) => RegExp(r'^[A-Za-z0-9_]{5,32}$').hasMatch(handle))
-        .map((handle) => handle.toLowerCase())
+        .map((handle) => handle.trim().toLowerCase())
+        .where((handle) =>
+            RegExp(r'^[a-z0-9_]{5,32}
+      ..sort();
+    return normalized
+        .take(100)
+        .map((handle) => SourceDefinition(
+              'telegram-community-$handle',
+              'https://t.me/s/$handle',
+            ))
+        .toList(growable: false);
+  } catch (_) {
+    return const [];
+  }
+}
+).hasMatch(handle) &&
+            !rejectedHandles.contains(handle))
         .toSet()
         .toList()
       ..sort();
