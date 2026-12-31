@@ -86,13 +86,15 @@ class ZvcVpnService : VpnService() {
                 .addRoute("::", 0)
                 .addDisallowedApplication(packageName)
 
-            pendingInterface = builder.establish()
+            val establishedInterface = builder.establish()
                 ?: throw IllegalStateException("Android refused to establish the VPN interface")
+            pendingInterface = establishedInterface
 
             ensureCurrentGeneration(generation)
-            pendingController = Libv2ray.newCoreController(callback)
-            pendingController.startLoop(config, pendingInterface.fd)
-            if (!pendingController.isRunning) {
+            val startedController = Libv2ray.newCoreController(callback)
+            pendingController = startedController
+            startedController.startLoop(config, establishedInterface.fd)
+            if (!startedController.isRunning) {
                 throw IllegalStateException("Xray core did not enter the running state")
             }
 
@@ -100,8 +102,8 @@ class ZvcVpnService : VpnService() {
                 if (generation != startGeneration) {
                     throw IllegalStateException("VPN startup was cancelled")
                 }
-                vpnInterface = pendingInterface
-                controller = pendingController
+                vpnInterface = establishedInterface
+                controller = startedController
                 pendingInterface = null
                 pendingController = null
                 tunnelState = "connected"
