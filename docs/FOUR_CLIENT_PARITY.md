@@ -46,6 +46,8 @@ Acceptance: fixture-based parser tests, redirect/size/timeout tests, source heal
 - [x] Balanced source/protocol probe batching so the first feed cannot consume the entire test budget.
 - [x] Repeated HTTPS egress probes with median response latency, probe success ratio, loss estimate and jitter-derived stability score.
 - [x] Compact top-20 verified shortlist; TCP-only and failed candidates cannot enter desktop Smart Connect.
+- [x] Encrypted local quality history keyed by a one-way hash of local network-interface identity; no raw profile URIs or credentials are stored.
+- [ ] Validate the history fingerprint and scoring against Wi-Fi/mobile transitions on physical devices.
 - [ ] Canonical server identity across renamed/reordered share links and multi-source backend deduplication.
 - [ ] Longitudinal stability history and per-network learning; current measurements are still session-local.
 - [ ] Real protocol handshake, sustained throughput, packet-loss and stability measurements on every supported platform.
