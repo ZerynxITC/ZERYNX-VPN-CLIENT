@@ -67,6 +67,8 @@ jobs:
       - name: Build Linux
         if: matrix.platform == 'linux'
         working-directory: apps/zvc_flutter
+        env:
+          CXXFLAGS: -Wno-deprecated-literal-operator
         run: flutter build linux --release
       - name: Build Android APK
         if: matrix.platform == 'android'
