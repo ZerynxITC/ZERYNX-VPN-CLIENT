@@ -135,10 +135,36 @@ jobs:
           emulator-boot-timeout: 600
           disable-linux-hw-accel: true
           script: |
-            adb install apps/zvc_flutter/ZVC-1.2.0-Android-x86_64.apk
-            adb shell monkey -p com.zerynx.zvc 1
-            sleep 5
-            adb shell pidof com.zerynx.zvc
+            set -euo pipefail
+            timeout 90s adb wait-for-device
+            for attempt in $(seq 1 60); do
+              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+                break
+              fi
+              if [ "$attempt" -eq 60 ]; then
+                echo "Android emulator did not finish booting."
+                adb logcat -d -t 300 || true
+                exit 1
+              fi
+              sleep 5
+            done
+            timeout 90s adb install -r apps/zvc_flutter/ZVC-1.2.0-Android-x86_64.apk
+            timeout 30s adb shell monkey -p com.zerynx.zvc 1
+            launched=false
+            for attempt in $(seq 1 30); do
+              if adb shell pidof com.zerynx.zvc >/dev/null 2>&1; then
+                launched=true
+                break
+              fi
+              sleep 2
+            done
+            if [ "$launched" != "true" ]; then
+              echo "ZVC did not remain running after launch."
+              adb logcat -d -t 500 || true
+              adb shell dumpsys activity activities || true
+              exit 1
+            fi
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
       - name: Install Inno Setup
         if: matrix.platform == 'windows'
         shell: pwsh
