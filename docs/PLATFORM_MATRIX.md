@@ -46,7 +46,9 @@ The desktop probe starts a local Xray HTTP proxy and verifies HTTPS through it. 
 
 ## Feature parity principles
 
-ArasClient 2.0.0's advanced Android workflow includes smart connection, subscription/profile workflows, protected configuration handling, Aether/WARP with optional Psiphon/Tor carriers, DNS bootstrap, per-app routing, network handover and resilient service lifecycle. PattNG contributes Android core/VpnService integration and Xray/v2fly lineage. PattN is a desktop v2rayN-derived client with Windows/macOS/Linux build targets and core/system-proxy workflows.
+The requested ArasClient v2.0.0 release (published 2026-12-30) is the baseline, not the older 1.9.x feature set. Its release notes add Liquid Glass 2.0, halo connection-state control, pre-tunnel DNS bootstrap (DoH/system resolver race with wire validation and bounded cache), Aether WARP-key registration before profile save, independent Real Delay and Smart Connect lanes, concurrent per-card probes, foreground-service throughput updates, complete core/session teardown, network handover handling, hardened import/ZIP limits, and expanded test coverage. The broader feature set includes multi-subscription workflows, protected profiles, encrypted .arasc backups, traffic/expiry parsing, provider notices, per-app routing, DNS/routing rules, geo assets, Aether protocols (WG/MASQUE/GOOL/MIM), Psiphon/Tor carriers, AmneziaWG and AnyTLS integration.
+
+PattNG contributes the Android VpnService/TUN foundation, Xray/v2fly core integration, native tunnel lifecycle, and its Aether/hev-socks tunnel integrations. PattN is the desktop v2rayN-derived client; its current release line publishes Windows, macOS and Linux targets and includes desktop core, proxy, routing, tray and packaging workflows. ZVC's current Flutter shell does not yet implement those complete native networking stacks.
 
 ZVC will implement equivalent user outcomes through platform-native adapters and a consistent ZERYNX product model. Platform-specific features will only appear where that platform can actually provide them.
 
