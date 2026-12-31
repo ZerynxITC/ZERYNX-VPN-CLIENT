@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'benchmark/tcp_probe.dart';
 import 'domain/candidate_ranker.dart';
 import 'domain/config_candidate.dart';
 import 'sources/source_manager.dart';
+import 'engine/xray_benchmark_engine.dart';
 
 void main() => runApp(const ZvcApp());
 
@@ -52,6 +55,7 @@ class _DashboardPageState extends State<DashboardPage> {
     });
 
     final manager = SourceManager();
+    final engine = XrayBenchmarkEngine();
     try {
       final result = await manager.collect();
       if (!mounted) return;
@@ -59,55 +63,87 @@ class _DashboardPageState extends State<DashboardPage> {
         _sourcesOk = result.sourcesSucceeded;
         _sourcesFailed = result.sourcesFailed;
         _discovered = result.candidates.length;
-        _status = 'Checking endpoint reachability from this network…';
+        _status = Platform.isAndroid
+            ? 'Checking public endpoint reachability…'
+            : 'Starting the local protocol engine for real tunnel tests…';
       });
 
       final candidates = result.candidates
-          .where((c) => c.host != null && c.port != null)
+          .where((c) => c.host != null && c.port != null && c.rawUri != null)
           .take(300)
           .toList(growable: false);
       final queue = List<ConfigCandidate>.from(candidates);
       final measured = <ConfigCandidate>[];
-      final probe = TcpReachabilityProbe();
 
       Future<void> worker() async {
         while (queue.isNotEmpty) {
           final candidate = queue.removeAt(0);
-          final result = await probe.test(candidate.host!, candidate.port!);
-          measured.add(ConfigCandidate(
-            id: candidate.id,
-            protocol: candidate.protocol,
-            sourceId: candidate.sourceId,
-            rawUri: candidate.rawUri,
-            host: candidate.host,
-            port: candidate.port,
-            name: candidate.name,
-            countryCode: candidate.countryCode,
-            latencyMs: result.latencyMs,
-            successRate: result.reachable ? 1 : 0,
-            stability: result.reachable ? 0.5 : 0,
-            lastTestedAt: DateTime.now(),
-          ));
+          ConfigCandidate tested;
+          if (Platform.isAndroid) {
+            // Android VPNService/TUN integration is a separate native adapter;
+            // never label a TCP port check as a verified VPN connection.
+            final probe = await TcpReachabilityProbe().test(
+              candidate.host!,
+              candidate.port!,
+            );
+            tested = ConfigCandidate(
+              id: candidate.id,
+              protocol: candidate.protocol,
+              sourceId: candidate.sourceId,
+              rawUri: candidate.rawUri,
+              host: candidate.host,
+              port: candidate.port,
+              name: candidate.name,
+              countryCode: candidate.countryCode,
+              latencyMs: probe.latencyMs,
+              successRate: probe.reachable ? 1 : 0,
+              stability: probe.reachable ? .25 : 0,
+              tunnelVerified: false,
+              lastTestedAt: DateTime.now(),
+            );
+          } else {
+            final probe = await engine.testCandidate(candidate);
+            tested = ConfigCandidate(
+              id: candidate.id,
+              protocol: candidate.protocol,
+              sourceId: candidate.sourceId,
+              rawUri: candidate.rawUri,
+              host: candidate.host,
+              port: candidate.port,
+              name: candidate.name,
+              countryCode: candidate.countryCode,
+              latencyMs: probe.latencyMs,
+              downloadMbps: probe.downloadMbps,
+              successRate: probe.success ? 1 : 0,
+              stability: probe.success ? 1 : 0,
+              tunnelVerified: probe.success,
+              lastTestedAt: DateTime.now(),
+            );
+          }
+          measured.add(tested);
           if (mounted) {
             setState(() {
               _tested = measured.length;
-              _status = 'Endpoint checks: ${measured.length}/${candidates.length}';
+              _status = 'Tested ${measured.length}/${candidates.length} candidates';
             });
           }
         }
       }
 
-      await Future.wait(List.generate(10, (_) => worker()));
+      await Future.wait(List.generate(3, (_) => worker()));
       final ranked = const CandidateRanker().rank(measured);
       if (!mounted) return;
       setState(() {
         _ranked = ranked;
-        _status = 'Discovery complete — protocol validation is not enabled yet';
+        _status = Platform.isAndroid
+            ? 'Endpoint preflight complete. Full Android VPN tunnel is not enabled in this build.'
+            : 'Protocol-level HTTPS tunnel verification complete.';
       });
     } catch (error) {
       if (mounted) setState(() => _status = 'Discovery failed: $error');
     } finally {
       manager.close();
+      engine.dispose();
       if (mounted) setState(() => _busy = false);
     }
   }
