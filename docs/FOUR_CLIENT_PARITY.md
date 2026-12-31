@@ -1,0 +1,124 @@
+# ZVC Four-Client Parity Program
+
+ZVC combines four client lineages into one cross-platform product:
+- **Derafsh:** public source collection, Telegram/GitHub discovery, tested aggregate feeds, local-network-aware validation, country/city enrichment, automatic failover and network intelligence.
+- **ArasClient:** Smart Connect, subscription/profile workflows, persistent test data, protected configurations, encrypted .arasc container, provider announcements, per-app routing and Aether integrations.
+- **PattNG:** Android VpnService/TUN lifecycle, native core integration, process/UID routing and mobile networking workflows.
+- **PattN:** desktop core orchestration, Xray/sing-box, DNS and routing policy, system proxy/TUN lifecycle, tray and packaging.
+
+This document is an implementation and verification contract. A feature is not complete merely because it appears in a menu or its configuration can be parsed.
+
+## Engineering requirements
+
+1. Do not advertise a feature as available unless its platform adapter works.
+2. TCP reachability is not a VPN test. A local proxy benchmark is not a system-wide tunnel test.
+3. Report connected only after tunnel traffic, DNS and system egress are verified.
+4. Preserve manual server selection; automatic failover is only for Auto mode.
+5. Treat all public feeds, Telegram posts and imported configurations as untrusted input.
+6. Bound response sizes, redirects, concurrency, test bandwidth and archive expansion.
+7. Never upload raw config URIs, credentials, browsing history or traffic content.
+8. Telemetry must be opt-in, anonymous, documented and revocable.
+9. Keep GPL and third-party notices, modification notices and corresponding source obligations.
+10. Preserve user settings and existing profiles with backward-compatible migrations.
+11. Every capability needs automated tests and a device-level validation plan.
+
+## Derafsh source intelligence
+
+- [x] Curated public GitHub feeds and the Derafsh tested aggregate subscription feed.
+- [x] Public Telegram preview-page discovery for Derafsh built-in channels.
+- [x] Additional public Telegram sources accepted by Derafsh's community moderation data.
+- [x] PattNG and Aras public update/community channels included as discovery inputs.
+- [x] HTML entity decoding before URI extraction from Telegram preview pages.
+- [ ] Scheduled source-health refresh and source quarantine.
+- [ ] Community channel submission workflow with moderation and abuse controls.
+- [ ] Country/city metadata enrichment with confidence and freshness timestamps.
+- [ ] Signed/versioned aggregate manifests and cache invalidation.
+- [ ] Local-network revalidation of every endpoint; upstream "tested" status is not trusted as local reachability.
+- [ ] Clean-IP scanning restricted to compatible transports and explicit user opt-in.
+- [ ] Service-specific reachability checks, labelled separately from VPN connection status.
+
+Acceptance: fixture-based parser tests, redirect/size/timeout tests, source health tests, duplicate tests and local-network integration tests.
+
+## Derafsh connection intelligence
+
+- [x] Candidate normalization, de-duplication and measured ranking foundation.
+- [ ] Real protocol handshake, sustained throughput, packet-loss and stability measurements on every supported platform.
+- [ ] Persistent test history per profile and network fingerprint.
+- [ ] Bounded standby probes and bandwidth budget controls.
+- [ ] Auto failover/recovery only when Auto mode is enabled.
+- [ ] Network handover, sleep/wake and core-crash recovery.
+- [ ] Detect underlying internet loss separately from proxy failure.
+- [ ] Optional TLS fragmentation and compatible Clean-IP override with compatibility validation.
+
+Acceptance: deterministic ranker tests, failover simulation, network handover, bandwidth caps and device-level leak/rollback tests.
+
+## ArasClient profile and subscription workflows
+
+- [x] Encrypted local profile/subscription storage.
+- [x] HTTPS subscription fetch and traffic/expiry metadata parsing.
+- [x] Basic subscription add, enable/disable, refresh and export workflows.
+- [ ] Refresh-all, ETag/cache-aware updates and provider status.
+- [ ] Batch import from QR, clipboard, files and supported archives.
+- [ ] Multi-field search, groups, tags, favorites and bulk cleanup.
+- [ ] Persistent test history and cross-subscription Smart Connect.
+- [ ] Protected profiles enforced in data, copy, share and export layers.
+- [ ] Password-protected .arasc-compatible container with authenticated encryption, versioning and migration.
+- [ ] Provider announcements with explicit trust/source attribution.
+- [ ] QR/TXT/share/export round-trip workflows.
+
+Acceptance: migration, archive-bomb/path-traversal, cryptographic-vector, authorization and import/export round-trip tests.
+
+## PattNG Android foundation
+
+- [ ] Native Android VpnService and TUN file-descriptor integration.
+- [ ] Foreground service, persistent notification, revoke/stop handling and deterministic teardown.
+- [ ] Boot/reconnect, always-on VPN and process-death recovery.
+- [ ] Per-app allow/deny routing and split tunneling.
+- [ ] ABI-specific core packaging and runtime integrity verification.
+- [ ] Quick Settings tile, app picker, QR scanner and safe background refresh.
+- [ ] IPv4/IPv6, DNS, MTU and network-handover validation.
+
+Acceptance: supported Android API/ABI matrix, emulator and physical-device tests, permission-denial/process-death tests, leak tests and handover tests.
+
+## PattN desktop foundation
+
+- [x] Xray configuration generation and desktop TUN session implementation.
+- [ ] Real-device verification of Windows WFP/Wintun, macOS Network Extension and Linux TUN/Polkit/systemd lifecycle.
+- [ ] Xray and sing-box core adapters with verified upgrades and rollback.
+- [ ] System tray, single-instance behavior, startup/reconnect and clean uninstall.
+- [ ] Per-platform installers, signing/notarization and upgrade rollback.
+- [ ] Routing rules, DNS policy and split tunneling where supported.
+
+Acceptance: OS-version matrix, elevated/non-elevated tests, route/DNS rollback, sleep/wake, network handover, uninstall cleanup and signed-package validation.
+
+## Cross-client protocols and advanced networking
+
+- [x] Current adapters: VLESS, VMess, Trojan, Shadowsocks, Hysteria2, AnyTLS, SOCKS, HTTP and WireGuard.
+- [ ] Full Hysteria, AmneziaWG 3.1/UAPI and MASQUE runtime integration (MASQUE import/parser support alone is not a working tunnel).
+- [ ] TUIC and protocol-specific adapters only when the selected core supports them.
+- [ ] Aether/WARP profiles: WG/MASQUE/GOOL/MIM carriers, endpoint scan, identity lifecycle, obfuscation and supported ECH/fragmentation.
+- [ ] Psiphon and Tor integrations with explicit routing semantics.
+- [ ] ECH, fragmentation, ALPN, fingerprint and transport parameters with compatibility validation.
+- [ ] Proxy chains and policy groups where supported by the selected core.
+- [ ] GeoIP/GeoSite assets, DNS-over-HTTPS, fake-IP and advanced routing policy.
+
+Acceptance: protocol fixture suite, core config validation, live handshake tests, unsupported-combination rejection and cross-platform parity tests.
+
+## Delivery order
+
+1. Source discovery and feed integrity.
+2. Profile/subscription parity, protected configs and encrypted archive.
+3. Desktop lifecycle and real-device validation.
+4. Android VpnService/TUN and per-app routing.
+5. Aether, AmneziaWG, Psiphon/Tor and advanced core capabilities.
+6. Release hardening, signing, upgrade/rollback and security review.
+
+## Status definitions
+
+- **Implemented:** code exists and automated tests pass.
+- **Device-verified:** validated on a real supported device/OS with reproducible evidence.
+- **Partial:** only a subset or non-production adapter exists.
+- **Planned:** not implemented.
+- **Unsupported:** deliberately rejected with an explicit explanation.
+
+Do not claim four-client parity until required capabilities are implemented or clearly documented as platform-specific, and all device verification gates for advertised platforms pass.
