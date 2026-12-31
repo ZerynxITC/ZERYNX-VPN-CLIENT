@@ -39,7 +39,6 @@ class ConfigParser {
         'vless' => CandidateProtocol.vless,
         'trojan' => CandidateProtocol.trojan,
         'hy2' || 'hysteria2' => CandidateProtocol.hysteria2,
-        'tuic' => CandidateProtocol.tuic,
         _ => CandidateProtocol.unknown,
       };
       if (protocol == CandidateProtocol.unknown) return null;
