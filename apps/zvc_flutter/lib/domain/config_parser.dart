@@ -61,7 +61,7 @@ class ConfigParser {
       final publicKey = peer['publickey'];
       if (endpointValue == null || publicKey == null) continue;
       try {
-        final endpoint = Uri.parse('wireguard://endpoint@$endpointValue');
+        final endpoint = Uri.parse('udp://$endpointValue');
         if (endpoint.host.isEmpty || endpoint.port < 1 || endpoint.port > 65535) continue;
         final query = <String, String>{
           'publickey': publicKey,
