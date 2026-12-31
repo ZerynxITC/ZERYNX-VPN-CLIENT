@@ -13,6 +13,7 @@ class XrayConfigBuilder {
       'hy2' || 'hysteria2' => _hysteria2(rawUri),
       'socks' || 'socks5' => _socks(rawUri),
       'http' || 'https' => _httpProxy(rawUri),
+      'wireguard' || 'wg' => _wireguard(rawUri),
       _ => throw FormatException('Unsupported Xray protocol: $scheme'),
     };
     return {
@@ -196,6 +197,59 @@ class XrayConfigBuilder {
       outbound['streamSettings'] = stream;
     }
     return outbound;
+  }
+
+  Map<String, dynamic> _wireguard(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    final query = uri.queryParameters;
+    final privateKey = Uri.decodeComponent(uri.userInfo);
+    final publicKey = query['publickey'] ?? query['publicKey'] ?? '';
+    if (privateKey.isEmpty || publicKey.isEmpty || uri.host.isEmpty) {
+      throw const FormatException('WireGuard requires private key, endpoint and public key');
+    }
+    final addresses = (query['address'] ?? '10.0.0.2/32')
+        .split(',')
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList();
+    final allowedIps = (query['allowedips'] ?? query['allowedIPs'] ?? '0.0.0.0/0,::/0')
+        .split(',')
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList();
+    final peer = <String, dynamic>{
+      'endpoint': '${uri.host}:${_port(uri)}',
+      'publicKey': publicKey,
+      'allowedIPs': allowedIps,
+    };
+    final psk = query['presharedkey'] ?? query['preSharedKey'];
+    if (psk != null && psk.isNotEmpty) peer['preSharedKey'] = psk;
+    final keepAlive = int.tryParse(query['keepalive'] ?? '0') ?? 0;
+    if (keepAlive > 0) peer['keepAlive'] = keepAlive;
+    final reserved = query['reserved'];
+    final reservedBytes = reserved == null
+        ? const <int>[0, 0, 0]
+        : reserved.split(',').map((v) => int.tryParse(v.trim()) ?? -1).toList();
+    if (reservedBytes.length != 3 || reservedBytes.any((v) => v < 0 || v > 255)) {
+      throw const FormatException('WireGuard reserved must contain three bytes');
+    }
+    return {
+      'tag': 'proxy',
+      'protocol': 'wireguard',
+      'settings': {
+        'secretKey': privateKey,
+        'address': addresses,
+        'peers': [peer],
+        'noKernelTun': true,
+        'mtu': int.tryParse(query['mtu'] ?? '1420') ?? 1420,
+        'reserved': reservedBytes,
+        'remoteDNS': (query['dns'] ?? '1.1.1.1,1.0.0.1')
+            .split(',')
+            .map((value) => value.trim())
+            .where((value) => value.isNotEmpty)
+            .toList(),
+      },
+    };
   }
 
   Map<String, dynamic> _hysteria2(String raw) {
