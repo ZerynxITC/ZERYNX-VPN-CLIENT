@@ -60,14 +60,14 @@ jobs:
           from pathlib import Path
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
-          marker = "dependencies {"
-          if marker not in s:
-              raise SystemExit("Android Gradle dependencies block not found")
-          s = s.replace(marker, marker + '\\n    implementation(files("libs/libv2ray.aar"))', 1)
+          dependency = 'implementation(files("libs/libv2ray.aar"))'
+          if dependency not in s:
+              s += '\\ndependencies {\\n    ' + dependency + '\\n}\\n'
           min_sdk = "minSdk = flutter.minSdkVersion"
-          if min_sdk not in s:
+          if min_sdk in s:
+              s = s.replace(min_sdk, "minSdk = 29", 1)
+          elif "minSdk = 29" not in s:
               raise SystemExit("Flutter minSdk declaration not found")
-          s = s.replace(min_sdk, "minSdk = 29", 1)
           p.write_text(s)
           PY
       - name: Remove generated Flutter counter test (Unix)
