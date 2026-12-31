@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'app_preferences.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -18,31 +20,121 @@ import 'subscriptions/subscription_repository.dart';
 
 const _androidVpnChannel = MethodChannel('com.zerynx.zvc/vpn');
 
-void main() => runApp(const ZvcApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final preferences = ZvcPreferences();
+  await preferences.load();
+  runApp(ZvcApp(preferences: preferences));
+}
 
 class ZvcApp extends StatelessWidget {
-  const ZvcApp({super.key});
-
+  const ZvcApp({super.key, required this.preferences});
+  final ZvcPreferences preferences;
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'ZERYNX VPN CLIENT',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          brightness: Brightness.dark,
-          scaffoldBackgroundColor: const Color(0xFF080B12),
-          colorScheme: const ColorScheme.dark(
-            primary: Color(0xFF55E6D0),
-            secondary: Color(0xFF8A7CFF),
-            surface: Color(0xFF111827),
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: preferences,
+    builder: (context, _) => MaterialApp(
+      title: 'ZERYNX VPN CLIENT',
+      debugShowCheckedModeBanner: false,
+      locale: preferences.locale,
+      supportedLocales: const [Locale('fa'), Locale('en'), Locale('ru')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: ThemeData(
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: const Color(0xFFF4F6FA),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087F73), brightness: Brightness.light, surface: Colors.white),
+        useMaterial3: true,
+      ),
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF080B12),
+        colorScheme: const ColorScheme.dark(primary: Color(0xFF55E6D0), secondary: Color(0xFF8A7CFF), surface: Color(0xFF111827)),
+        useMaterial3: true,
+      ),
+      themeMode: preferences.themeMode,
+      home: preferences.configured
+        ? DashboardPage(preferences: preferences)
+        : ZvcPreferencesPage(preferences: preferences, firstRun: true),
+    ),
+  );
+}
+
+class ZvcPreferencesPage extends StatefulWidget {
+  const ZvcPreferencesPage({super.key, required this.preferences, this.firstRun = false});
+  final ZvcPreferences preferences;
+  final bool firstRun;
+  @override
+  State<ZvcPreferencesPage> createState() => _ZvcPreferencesPageState();
+}
+class _ZvcPreferencesPageState extends State<ZvcPreferencesPage> {
+  late String _language;
+  late ThemeMode _theme;
+  @override
+  void initState() {
+    super.initState();
+    _language = widget.preferences.locale.languageCode;
+    _theme = widget.preferences.themeMode;
+  }
+  Future<void> _save() async {
+    await widget.preferences.update(language: _language, theme: _theme);
+    if (!mounted) return;
+    if (widget.firstRun) {
+      Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => DashboardPage(preferences: widget.preferences),
+      ));
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: widget.firstRun ? null : AppBar(title: Text(zvcText(context, 'Settings'))),
+    body: SafeArea(child: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(padding: const EdgeInsets.all(24), child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.bolt_rounded, size: 54),
+          const SizedBox(height: 18),
+          Text(zvcText(context, 'Choose your experience'), textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 28),
+          Text(zvcText(context, 'Language'), style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _language,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            items: [
+              DropdownMenuItem(value: 'fa', child: Text(zvcText(context, 'Persian'))),
+              DropdownMenuItem(value: 'en', child: Text(zvcText(context, 'English'))),
+              DropdownMenuItem(value: 'ru', child: Text(zvcText(context, 'Russian'))),
+            ],
+            onChanged: (value) => setState(() => _language = value ?? 'en'),
           ),
-          useMaterial3: true,
-        ),
-        home: const DashboardPage(),
-      );
+          const SizedBox(height: 22),
+          Text(zvcText(context, 'Appearance'), style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          SegmentedButton<ThemeMode>(
+            segments: [
+              ButtonSegment(value: ThemeMode.dark, label: Text(zvcText(context, 'Dark')), icon: const Icon(Icons.dark_mode_outlined)),
+              ButtonSegment(value: ThemeMode.light, label: Text(zvcText(context, 'Light')), icon: const Icon(Icons.light_mode_outlined)),
+            ],
+            selected: {_theme},
+            onSelectionChanged: (value) => setState(() => _theme = value.first),
+          ),
+          const SizedBox(height: 28),
+          FilledButton(onPressed: _save, child: Text(zvcText(context, widget.firstRun ? 'Continue' : 'Save changes'))),
+        ],
+      )),
+    ))),
+  );
 }
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  const DashboardPage({super.key, required this.preferences});
+  final ZvcPreferences preferences;
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
@@ -371,10 +463,19 @@ class _DashboardPageState extends State<DashboardPage> {
                       ],
                     ),
                     const Spacer(),
-                    const _Pill('NETWORK DISCOVERY'),
+                    _Pill(zvcText(context, 'NETWORK DISCOVERY')),
                     const SizedBox(width: 8),
                     IconButton(
-                      tooltip: 'Profiles and subscriptions',
+                      tooltip: zvcText(context, 'Settings'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ZvcPreferencesPage(preferences: widget.preferences),
+                        ),
+                      ),
+                      icon: const Icon(Icons.tune_rounded),
+                    ),
+                    IconButton(
+                      tooltip: zvcText(context, 'Profiles and subscriptions'),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => SubscriptionPage(
@@ -389,14 +490,14 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ]),
                   const SizedBox(height: 34),
-                  const Text('FIND YOUR BEST ROUTE.',
+                  Text(zvcText(context, 'FIND YOUR BEST ROUTE.'),
                       style: TextStyle(
                           fontSize: 30,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.0)),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Collect feeds, deduplicate profiles, probe endpoints through Xray and rank measured candidates for Smart Connect.',
+                  Text(
+                    zvcText(context, 'Collect feeds, deduplicate profiles, probe endpoints through Xray and rank measured candidates for Smart Connect.'),
                     style: TextStyle(color: Color(0xFF91A0B5), fontSize: 13),
                   ),
                   const SizedBox(height: 22),
@@ -428,7 +529,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             ? null
                             : _smartConnect,
                         icon: const Icon(Icons.auto_awesome),
-                        label: const Text('SMART CONNECT'),
+                        label: Text(zvcText(context, 'SMART CONNECT')),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFF55E6D0),
                           padding: const EdgeInsets.symmetric(vertical: 17),
@@ -446,7 +547,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: TextButton.icon(
                         onPressed: _busy ? null : _disconnectTunnel,
                         icon: const Icon(Icons.stop_circle_outlined),
-                        label: const Text('DISCONNECT VPN TUNNEL'),
+                        label: Text(zvcText(context, 'DISCONNECT VPN TUNNEL')),
                       ),
                     ),
                   if (_busy) ...[
@@ -462,28 +563,28 @@ class _DashboardPageState extends State<DashboardPage> {
                     mainAxisSpacing: 10,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
-                      _Metric('SOURCES OK', '$_sourcesOk'),
-                      _Metric('SOURCES FAILED', '$_sourcesFailed'),
-                      _Metric('CONFIGS FOUND', '$_discovered'),
-                      _Metric('ENDPOINTS CHECKED', '$_tested'),
+                      _Metric(zvcText(context, 'SOURCES OK'), '$_sourcesOk'),
+                      _Metric(zvcText(context, 'SOURCES FAILED'), '$_sourcesFailed'),
+                      _Metric(zvcText(context, 'CONFIGS FOUND'), '$_discovered'),
+                      _Metric(zvcText(context, 'ENDPOINTS CHECKED'), '$_tested'),
                     ],
                   ),
                   const SizedBox(height: 16),
                   Row(children: [
-                    const Text('BEST REACHABLE CANDIDATES',
+                    Text(zvcText(context, 'BEST REACHABLE CANDIDATES'),
                         style: TextStyle(
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.1,
                             fontSize: 12)),
                     const Spacer(),
-                    _Pill(Platform.isAndroid ? 'TCP PREFLIGHT ONLY' : 'XRAY HTTPS PROBE'),
+                    _Pill(zvcText(context, Platform.isAndroid ? 'TCP PREFLIGHT ONLY' : 'XRAY HTTPS PROBE')),
                   ]),
                   const SizedBox(height: 8),
                   Expanded(
                     child: _ranked.isEmpty
                         ? const Center(
                             child: Text(
-                              'No results yet. Start discovery to scan public feeds.',
+                              zvcText(context, 'No results yet. Start discovery to scan public feeds.'),
                               style: TextStyle(color: Color(0xFF718096)),
                               textAlign: TextAlign.center,
                             ),

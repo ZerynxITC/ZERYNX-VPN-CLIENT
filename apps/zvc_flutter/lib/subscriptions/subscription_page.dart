@@ -50,7 +50,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Add HTTPS subscription'),
+        title: Text(zvcText(dialogContext, 'Add HTTPS subscription')),
         content: SizedBox(
           width: 520,
           child: Form(
@@ -60,7 +60,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               children: [
                 TextFormField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Subscription name'),
+                  decoration: const InputDecoration(labelText: zvcText(dialogContext, 'Subscription name')),
                   validator: (value) =>
                       (value == null || value.trim().isEmpty) ? 'Name is required' : null,
                 ),
@@ -68,7 +68,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 TextFormField(
                   controller: urlController,
                   keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(labelText: 'HTTPS URL'),
+                  decoration: const InputDecoration(labelText: zvcText(dialogContext, 'HTTPS URL')),
                   validator: (value) {
                     final uri = Uri.tryParse(value?.trim() ?? '');
                     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
@@ -84,7 +84,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('CANCEL'),
+            child: Text(zvcText(dialogContext, 'CANCEL')),
           ),
           FilledButton(
             onPressed: () {
@@ -92,7 +92,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 Navigator.pop(dialogContext, true);
               }
             },
-            child: const Text('ADD & SYNC'),
+            child: Text(zvcText(dialogContext, 'ADD & SYNC')),
           ),
         ],
       ),
@@ -130,7 +130,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Import profiles'),
+        title: Text(zvcText(dialogContext, 'Import profiles')),
         content: SizedBox(
           width: 560,
           child: Form(
@@ -140,7 +140,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               children: [
                 TextFormField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Collection name'),
+                  decoration: const InputDecoration(labelText: zvcText(dialogContext, 'Collection name')),
                   validator: (value) =>
                       (value == null || value.trim().isEmpty) ? 'Name is required' : null,
                 ),
@@ -150,7 +150,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   minLines: 6,
                   maxLines: 12,
                   decoration: const InputDecoration(
-                    labelText: 'Paste links or WireGuard configuration',
+                    labelText: zvcText(dialogContext, 'Paste links or WireGuard configuration'),
                     alignLabelWithHint: true,
                     border: OutlineInputBorder(),
                   ),
@@ -168,7 +168,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               if (clipboard?.text != null) contentController.text = clipboard!.text!;
             },
             icon: const Icon(Icons.content_paste),
-            label: const Text('PASTE'),
+            label: Text(zvcText(dialogContext, 'PASTE')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -180,7 +180,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 Navigator.pop(dialogContext, true);
               }
             },
-            child: const Text('IMPORT'),
+            child: Text(zvcText(dialogContext, 'IMPORT')),
           ),
         ],
       ),
@@ -227,7 +227,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 const Divider(height: 1),
                 Expanded(
                   child: profiles.isEmpty
-                      ? const Center(child: Text('No saved profiles in this collection.'))
+                      ? Center(child: Text(zvcText(context, 'No saved profiles in this collection.')))
                       : ListView.separated(
                           itemCount: profiles.length,
                           separatorBuilder: (_, __) => const Divider(height: 1),
@@ -244,7 +244,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                 Navigator.pop(context);
                                 if (!entry.enabled) {
                                   ScaffoldMessenger.of(this.context).showSnackBar(
-                                    const SnackBar(content: Text('Enable this collection before connecting.')),
+                                    SnackBar(content: Text(zvcText(this.context, 'Enable this collection before connecting.'))),
                                   );
                                   return;
                                 }
@@ -291,7 +291,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete collection?'),
+        title: Text(zvcText(context, 'Delete collection?')),
         content: Text('This permanently removes "${entry.name}" and its encrypted local data.'),
         actions: [
           TextButton(
@@ -300,7 +300,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('DELETE'),
+            child: Text(zvcText(context, 'DELETE')),
           ),
         ],
       ),
@@ -343,15 +343,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('PROFILES & SUBSCRIPTIONS'),
+          title: Text(zvcText(context, 'PROFILES & SUBSCRIPTIONS')),
           actions: [
             IconButton(
-              tooltip: 'Add HTTPS subscription',
+              tooltip: zvcText(context, 'Add HTTPS subscription'),
               onPressed: _addRemote,
               icon: const Icon(Icons.cloud_download_outlined),
             ),
             IconButton(
-              tooltip: 'Refresh list',
+              tooltip: zvcText(context, 'Refresh list'),
               onPressed: _loading ? null : _reload,
               icon: const Icon(Icons.refresh),
             ),
@@ -372,7 +372,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       actions: [
                         TextButton(
                           onPressed: () => setState(() => _error = null),
-                          child: const Text('DISMISS'),
+                          child: Text(zvcText(context, 'DISMISS')),
                         ),
                       ],
                     ),
@@ -382,7 +382,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             child: Padding(
                               padding: EdgeInsets.all(32),
                               child: Text(
-                                'No collections yet. Import share links, a subscription text, or a standard WireGuard configuration.',
+                                zvcText(context, 'No collections yet. Import share links, a subscription text, or a standard WireGuard configuration.'),
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -411,13 +411,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
                                         IconButton(
-                                          tooltip: 'Export collection to clipboard',
+                                          tooltip: zvcText(context, 'Export collection to clipboard'),
                                           onPressed: () => _copyCollection(entry),
                                           icon: const Icon(Icons.ios_share),
                                         ),
                                         if (entry.kind == 'remote')
                                           IconButton(
-                                            tooltip: 'Sync now',
+                                            tooltip: zvcText(context, 'Sync now'),
                                             onPressed: () => _refreshRemote(entry),
                                             icon: const Icon(Icons.sync),
                                           ),
@@ -426,7 +426,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                           onChanged: (value) => _setEnabled(entry, value),
                                         ),
                                         IconButton(
-                                          tooltip: 'Delete',
+                                          tooltip: zvcText(context, 'Delete'),
                                           onPressed: () => _remove(entry),
                                           icon: const Icon(Icons.delete_outline),
                                         ),
