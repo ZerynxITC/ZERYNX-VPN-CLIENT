@@ -196,7 +196,7 @@ class _DashboardPageState extends State<DashboardPage> {
               latencyMs: probe.latencyMs,
               downloadMbps: probe.downloadMbps,
               successRate: probe.success ? 1 : 0,
-              packetLossPercent: probe.packetLossPercent,
+              probeFailurePercent: probe.probeFailurePercent,
               stability: probe.stability,
               successRate: probe.successRate,
               protocolVerified: probe.success,
