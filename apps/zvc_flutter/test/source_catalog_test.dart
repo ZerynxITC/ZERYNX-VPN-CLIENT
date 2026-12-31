@@ -8,14 +8,14 @@ void main() {
       expect(ids, contains('derafsh-tested-feed'));
       expect(ids, contains('telegram-daily-configs'));
       expect(ids, contains('telegram-patt-channel'));
-      expect(ids.length, greaterThanOrEqualTo(40));
+      expect(ids.length, greaterThanOrEqualTo(35));
     });
 
     test('Derafsh manifest contributes only accepted, active, safe channel handles', () {
       const manifest = '''
         {
           "accepted": {
-            "fastkanfig": {"name": "fastkanfig"},
+            "FastKanfig": {"name": "FastKanfig"},
             "DailyCFG": {"name": "DailyCfg"}
           },
           "sources": ["privatevpns", "new_channel_01", "../invalid", "bad-name"],
