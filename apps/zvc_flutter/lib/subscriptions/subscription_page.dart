@@ -256,7 +256,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       await Clipboard.setData(ClipboardData(text: content));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Exported \${entry.name} to clipboard')),
+          SnackBar(content: Text('Exported ${entry.name} to clipboard')),
         );
       }
     } catch (error) {
