@@ -56,6 +56,17 @@ PersistentKeepalive = 25
     expect(candidates.single.rawUri, contains('server-public'));
   });
 
+  test('parses AnyTLS share links', () {
+    final candidate = parser.parseUri(
+      'anytls://secret@anytls.example:443?sni=cdn.example',
+      sourceId: 'fixture',
+    );
+    expect(candidate, isNotNull);
+    expect(candidate!.protocol, CandidateProtocol.anytls);
+    expect(candidate.host, 'anytls.example');
+    expect(candidate.port, 443);
+  });
+
   test('parses MASQUE share links', () {
     final candidate = parser.parseUri(
       'masque://user:pass@masque.example:443',
