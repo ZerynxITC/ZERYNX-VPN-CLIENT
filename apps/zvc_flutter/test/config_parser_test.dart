@@ -34,6 +34,28 @@ void main() {
     expect(result, hasLength(1));
   });
 
+  test('imports standard WireGuard configuration text', () {
+    const config = '''
+[Interface]
+PrivateKey = client-private
+Address = 10.9.0.2/32
+DNS = 1.1.1.1
+
+[Peer]
+PublicKey = server-public
+PresharedKey = shared-secret
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = wg.example:51820
+PersistentKeepalive = 25
+''';
+    final candidates = parser.parseText(config, sourceId: 'wireguard-file');
+    expect(candidates, hasLength(1));
+    expect(candidates.single.protocol, CandidateProtocol.wireguard);
+    expect(candidates.single.host, 'wg.example');
+    expect(candidates.single.port, 51820);
+    expect(candidates.single.rawUri, contains('server-public'));
+  });
+
   test('parses WireGuard endpoint share links', () {
     final candidate = parser.parseUri(
       'wireguard://private-key@wg.example:51820?publickey=server-public',
