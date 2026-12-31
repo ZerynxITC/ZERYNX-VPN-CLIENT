@@ -5,6 +5,7 @@
 - Added encrypted local storage for subscription sources and profile material.
 - Added bounded HTTPS subscription download, refresh, enable/disable and deletion.
 - Added URI and WireGuard INI import, deduplication and collection export.
+- Added subscription quota and expiry parsing from standard response headers.
 - Added Xray outbound generation for VLESS, VMess, Trojan, Shadowsocks, Hysteria2, AnyTLS, SOCKS, HTTP, WireGuard and MASQUE.
 - Added desktop Xray-backed HTTPS probes and a guarded desktop TUN session with route/DNS verification and cleanup.
 - Added Android endpoint preflight only. Android full-device VPN service is not included in this release candidate.
