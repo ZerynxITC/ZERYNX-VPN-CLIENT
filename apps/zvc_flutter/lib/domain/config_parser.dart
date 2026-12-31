@@ -65,7 +65,9 @@ class ConfigParser {
         peers.add(values);
       }
     }
-    final privateKey = interface?['privatekey'];
+    final interfaceValues = interface;
+    if (interfaceValues == null) return const [];
+    final privateKey = interfaceValues['privatekey'];
     if (privateKey == null || privateKey.isEmpty) return const [];
     final result = <ConfigCandidate>[];
     for (final peer in peers) {
@@ -77,15 +79,15 @@ class ConfigParser {
         if (endpoint.host.isEmpty || endpoint.port < 1 || endpoint.port > 65535) continue;
         final query = <String, String>{
           'publickey': publicKey,
-          if ((interface['address'] ?? '').isNotEmpty)
-            'address': interface['address']!,
+          if ((interfaceValues['address'] ?? '').isNotEmpty)
+            'address': interfaceValues['address']!,
           if ((peer['allowedips'] ?? '').isNotEmpty)
             'allowedips': peer['allowedips']!,
           if ((peer['presharedkey'] ?? '').isNotEmpty)
             'presharedkey': peer['presharedkey']!,
           if ((peer['persistentkeepalive'] ?? '').isNotEmpty)
             'keepalive': peer['persistentkeepalive']!,
-          if ((interface['dns'] ?? '').isNotEmpty) 'dns': interface['dns']!,
+          if ((interfaceValues['dns'] ?? '').isNotEmpty) 'dns': interfaceValues['dns']!,
         };
         final queryString = Uri(queryParameters: query).query;
         final raw = 'wireguard://${Uri.encodeComponent(privateKey)}@'
@@ -197,50 +199,6 @@ class ConfigParser {
     return match?.group(1);
   }
 }
-,
-          caseSensitive: false).firstMatch(lines.first);
-      if (header == null) continue;
-      final kind = header.group(1)!.toLowerCase();
-      final values = fields(lines.skip(1).join('\n'));
-      if (kind == 'interface') {
-        interface ??= values;
-      } else {
-        peers.add(values);
-      }
-    }
-    final privateKey = interface?['privatekey'];
-    if (privateKey == null || privateKey.isEmpty) return const [];
-    final result = <ConfigCandidate>[];
-    for (final peer in peers) {
-      final endpointValue = peer['endpoint'];
-      final publicKey = peer['publickey'];
-      if (endpointValue == null || publicKey == null) continue;
-      try {
-        final endpoint = Uri.parse('wireguard://endpoint@$endpointValue');
-        if (endpoint.host.isEmpty || endpoint.port < 1 || endpoint.port > 65535) continue;
-        final query = <String, String>{
-          'publickey': publicKey,
-          if ((interface['address'] ?? '').isNotEmpty)
-            'address': interface['address']!,
-          if ((peer['allowedips'] ?? '').isNotEmpty)
-            'allowedips': peer['allowedips']!,
-          if ((peer['presharedkey'] ?? '').isNotEmpty)
-            'presharedkey': peer['presharedkey']!,
-          if ((peer['persistentkeepalive'] ?? '').isNotEmpty)
-            'keepalive': peer['persistentkeepalive']!,
-          if ((interface['dns'] ?? '').isNotEmpty) 'dns': interface['dns']!,
-        };
-        final queryString = Uri(queryParameters: query).query;
-        final raw = 'wireguard://${Uri.encodeComponent(privateKey)}@'
-            '${endpoint.authority}?$queryString';
-        final candidate = parseUri(raw, sourceId: sourceId);
-        if (candidate != null) result.add(candidate);
-      } catch (_) {
-        continue;
-      }
-    }
-    return result;
-  }
 
   ConfigCandidate? parseUri(String raw, {required String sourceId}) {
     try {
