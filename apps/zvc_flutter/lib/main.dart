@@ -141,6 +141,7 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  int _selectedTab = 0;
   bool _busy = false;
   bool _androidConnected = false;
   String _status = 'Ready to discover public sources';
