@@ -197,7 +197,6 @@ class _DashboardPageState extends State<DashboardPage> {
               countryCode: candidate.countryCode,
               latencyMs: probe.latencyMs,
               downloadMbps: probe.downloadMbps,
-              successRate: probe.success ? 1 : 0,
               probeFailurePercent: probe.probeFailurePercent,
               stability: probe.stability,
               successRate: probe.successRate,
