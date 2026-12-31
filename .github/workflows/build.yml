@@ -121,7 +121,7 @@ jobs:
           done
       - name: Install and launch Android APK on emulator
         if: matrix.platform == 'android'
-        timeout-minutes: 8
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -132,7 +132,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
-          emulator-boot-timeout: 120
+          emulator-boot-timeout: 300
           disable-linux-hw-accel: true
           script: |
             adb install apps/zvc_flutter/ZVC-1.1.1-Android-x86_64.apk
