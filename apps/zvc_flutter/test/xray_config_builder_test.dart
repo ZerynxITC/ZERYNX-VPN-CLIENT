@@ -191,6 +191,23 @@ void main() {
     expect(peer['endpoint'], '[2001:db8::1]:51820');
   });
 
+  test('builds Hysteria2 with transport auth and Salamander obfuscation', () {
+    final config = builder.build(
+      'hysteria2://secret@hy2.example:443?sni=hy2.example&obfs=salamander&obfs-password=mask-secret',
+      localPort: 10827,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    expect(outbound['protocol'], 'hysteria');
+    final settings = outbound['settings'] as Map;
+    expect(settings['version'], 2);
+    expect(settings.containsKey('auth'), isFalse);
+    final stream = outbound['streamSettings'] as Map;
+    expect(stream['method'], 'hysteria');
+    expect((stream['hysteriaSettings'] as Map)['auth'], 'secret');
+    expect((((stream['finalmask'] as Map)['udp'] as List).first as Map)['type'],
+        'salamander');
+  });
+
   test('builds MASQUE CONNECT-IP outbound with TLS and HTTP/3', () {
     final config = builder.build(
       'masque://user:pass@masque.example:443?sni=masque.example&alpn=h3',
