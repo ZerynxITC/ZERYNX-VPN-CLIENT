@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../domain/config_candidate.dart';
 import 'subscription_repository.dart';
 
 class SubscriptionPage extends StatefulWidget {
-  const SubscriptionPage({super.key, required this.repository});
+  const SubscriptionPage({super.key, required this.repository, this.onProfileSelected});
 
   final SubscriptionRepository repository;
+  final ValueChanged<ConfigCandidate>? onProfileSelected;
 
   @override
   State<SubscriptionPage> createState() => _SubscriptionPageState();
@@ -228,7 +230,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                 '${profile.protocol.name.toUpperCase()} • ${profile.host}:${profile.port}',
                               ),
                               trailing: const Icon(Icons.chevron_right),
-                              onTap: () => Navigator.pop(context),
+                              onTap: () {
+                                Navigator.pop(context);
+                                widget.onProfileSelected?.call(profile);
+                              },
                             );
                           },
                         ),
