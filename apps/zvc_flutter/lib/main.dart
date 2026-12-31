@@ -646,7 +646,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Safety note: Android results are TCP preflight only. Desktop candidates receive an HTTPS probe through Xray; the Connect action separately starts the native TUN and verifies the system exit IP. A successful probe alone is not a connected VPN.',
                     style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
                   ),
