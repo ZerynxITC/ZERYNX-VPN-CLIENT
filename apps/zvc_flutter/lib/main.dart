@@ -213,7 +213,7 @@ class _DashboardPageState extends State<DashboardPage> {
         if (!mounted) return;
         setState(() {
           _androidConnected = true;
-          _status = 'Android VPN TUN connected • Xray core active';
+          _status = 'Android VPN service active • Xray core running; system-route verification pending';
         });
       } else {
         final session = _tunSession ??= XrayTunSession();
@@ -355,7 +355,8 @@ class _DashboardPageState extends State<DashboardPage> {
         }
       }
 
-      await Future.wait(List.generate(3, (_) => worker()));
+      final parallelism = Platform.isAndroid ? 1 : 3;
+      await Future.wait(List.generate(parallelism, (_) => worker()));
       final historyEnriched = await NetworkQualityHistory(
         store: FlutterSecretStore(),
       ).applyAndRecord(measured);
@@ -370,7 +371,7 @@ class _DashboardPageState extends State<DashboardPage> {
       setState(() {
         _ranked = shortlist;
         _status = Platform.isAndroid
-            ? 'Endpoint preflight complete. Full Android VPN tunnel is not enabled in this build.'
+            ? 'Endpoint probes complete. Use Smart Connect or Connect on a verified candidate to start the Android VPN tunnel.'
             : 'Protocol-level HTTPS verification complete.';
       });
     } catch (error) {
@@ -578,7 +579,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             letterSpacing: 1.1,
                             fontSize: 12)),
                     const Spacer(),
-                    _Pill(zvcText(context, Platform.isAndroid ? 'TCP PREFLIGHT ONLY' : 'XRAY HTTPS PROBE')),
+                    _Pill(zvcText(context, 'XRAY HTTPS PROBE')),
                   ]),
                   const SizedBox(height: 8),
                   Expanded(
@@ -634,9 +635,11 @@ class _DashboardPageState extends State<DashboardPage> {
                                     ),
                                     IconButton(
                                       tooltip: 'Connect full-device VPN tunnel',
-                                      onPressed: _busy || Platform.isAndroid || c.protocol == CandidateProtocol.http
-                                        ? null
-                                        : () => _connectCandidate(c),
+                                      onPressed: _busy ||
+                                              c.protocol == CandidateProtocol.http ||
+                                              c.protocolVerified != true
+                                          ? null
+                                          : () => _connectCandidate(c),
                                       icon: const Icon(Icons.play_circle_outline),
                                     ),
                                   ],
@@ -647,7 +650,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Safety note: Android results are TCP preflight only. Desktop candidates receive an HTTPS probe through Xray; the Connect action separately starts the native TUN and verifies the system exit IP. A successful probe alone is not a connected VPN.',
+                    'Safety note: Android and Windows candidates are probed through Xray. Connect starts the platform TUN; Android system-route egress verification is still pending, so a running core alone does not prove end-to-end traffic.',
                     style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
                   ),
                 ],
