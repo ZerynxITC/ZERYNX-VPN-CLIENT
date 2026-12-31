@@ -112,5 +112,24 @@ jobs:
           path: release-assets
       - uses: softprops/action-gh-release@v2
         with:
+          name: ZERYNX VPN CLIENT v1.1.0 preview
+          prerelease: true
           generate_release_notes: true
-          files: release-assets/**/*
+          body: |
+            ZERYNX VPN CLIENT v1.1.0 preview.
+
+            This preview adds Derafsh aggregate-feed discovery and public Telegram source collection, including HTML-aware config extraction.
+
+            Important limitations:
+            - Android native VpnService/TUN and per-app routing are not implemented.
+            - Desktop TUN code still requires real-device DNS/route rollback, leak, sleep/wake and network-handover validation.
+            - Aether/WARP, Psiphon/Tor, AmneziaWG, sing-box, TUIC, protected profiles, encrypted .arasc archives and advanced routing are not yet complete.
+            - Public feeds and Telegram configs are untrusted candidates and are re-tested on the user's network.
+            - This is not full feature parity with Derafsh, ArasClient, PattNG or PattN.
+          files: |
+            release-assets/**/*
+            LICENSE
+            CHANGELOG.md
+            THIRD_PARTY_NOTICES.md
+            docs/PLATFORM_MATRIX.md
+            docs/FOUR_CLIENT_PARITY.md
