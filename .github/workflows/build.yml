@@ -25,9 +25,26 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Set up Java 21 for Android Gradle
+        if: matrix.platform == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Pin Flutter to Java 21
+        if: matrix.platform == 'android'
+        working-directory: apps/zvc_flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$JAVA_HOME"
+          "$JAVA_HOME/bin/java" -version
+          flutter config --jdk-dir="$JAVA_HOME"
+          flutter doctor -v
       - name: Enable Windows desktop target
         if: matrix.platform == 'windows'
         run: flutter config --enable-windows-desktop
@@ -255,3 +272,40 @@ jobs:
             ZVC-1.2.0-Windows-x64-portable.zip
             apps/zvc_flutter/ZVC-1.2.0-Android-*.apk
           if-no-files-found: error
+      - name: Publish this platform beta immediately
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.platform }}
+          TARGET_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$PLATFORM" = "android" ]; then
+            RELEASE_TAG="v1.2.0-android-beta.1"
+            RELEASE_TITLE="ZERYNX VPN Client 1.2.0 Android Beta 1"
+            ASSETS=(
+              "apps/zvc_flutter/ZVC-1.2.0-Android-armeabi-v7a.apk"
+              "apps/zvc_flutter/ZVC-1.2.0-Android-arm64-v8a.apk"
+              "apps/zvc_flutter/ZVC-1.2.0-Android-x86_64.apk"
+            )
+          else
+            RELEASE_TAG="v1.2.0-windows-beta.1"
+            RELEASE_TITLE="ZERYNX VPN Client 1.2.0 Windows Beta 1"
+            ASSETS=(
+              "dist/ZERYNX-VPN-CLIENT-Setup-1.2.0.exe"
+              "ZVC-1.2.0-Windows-x64-portable.zip"
+            )
+          fi
+          for asset in "${ASSETS[@]}"; do
+            test -s "$asset"
+          done
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$TARGET_SHA" \
+              --title "$RELEASE_TITLE" \
+              --prerelease \
+              --notes "Platform-specific public beta. CI build, package verification and platform smoke checks passed. Real-device VPN traffic, DNS/IPv6 leak and network-transition testing remain necessary."
+          fi
