@@ -58,6 +58,27 @@ void main() {
     expect((outbound['settings'] as Map)['method'], 'aes-256-gcm');
   });
 
+  test('builds authenticated SOCKS5 and HTTP proxy outbounds', () {
+    final socks = builder.build(
+      'socks5://user:pass@socks.example:1080',
+      localPort: 10813,
+    );
+    final socksOutbound = (socks['outbounds'] as List).first as Map;
+    expect(socksOutbound['protocol'], 'socks');
+    final socksServer = ((socksOutbound['settings'] as Map)['servers'] as List).first as Map;
+    expect(socksServer['address'], 'socks.example');
+    expect((socksServer['users'] as List).first['user'], 'user');
+
+    final http = builder.build(
+      'http://proxy-user:proxy-pass@http.example:8080',
+      localPort: 10814,
+    );
+    final httpOutbound = (http['outbounds'] as List).first as Map;
+    expect(httpOutbound['protocol'], 'http');
+    final httpServer = ((httpOutbound['settings'] as Map)['servers'] as List).first as Map;
+    expect((httpServer['users'] as List).first['pass'], 'proxy-pass');
+  });
+
   test('rejects protocols without an implemented outbound adapter', () {
     expect(
       () => builder.build('tuic://secret@node.example:443', localPort: 10812),
