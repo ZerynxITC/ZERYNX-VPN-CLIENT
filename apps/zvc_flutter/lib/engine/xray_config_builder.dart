@@ -639,6 +639,19 @@ class XrayConfigBuilder {
         }
       });
     }
+    final rawQuic = query['quicParams'];
+    if (rawQuic != null && rawQuic.isNotEmpty) {
+      final decoded = jsonDecode(rawQuic);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('quicParams must be a JSON object');
+      }
+      final existing = finalMask['quicParams'];
+      final quic = existing is Map
+          ? Map<String, dynamic>.from(existing)
+          : <String, dynamic>{};
+      quic.addAll(decoded);
+      finalMask['quicParams'] = quic;
+    }
     final fragment = query['fragment'];
     if (fragment != null && fragment.isNotEmpty) {
       final settings = jsonDecode(fragment);
