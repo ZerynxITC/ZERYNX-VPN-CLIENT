@@ -75,8 +75,19 @@ class ConfigParser {
         };
         final raw = 'wireguard://${Uri.encodeComponent(privateKey)}@'
             '${endpoint.authority}?${Uri(queryParameters: query).query}';
-        final item = parseUri(raw, sourceId: sourceId);
-        if (item != null) result.add(item);
+        // Build the candidate from the already-validated endpoint instead
+        // of reparsing the generated URI. This keeps INI imports robust for
+        // endpoint forms accepted by WireGuard itself.
+        result.add(ConfigCandidate(
+          id: sha256.convert(utf8.encode(raw)).toString(),
+          protocol: CandidateProtocol.wireguard,
+          sourceId: sourceId,
+          rawUri: raw,
+          host: endpoint.host,
+          port: endpoint.port,
+          name: peer['name'] ?? endpoint.host,
+          countryCode: _countryFromName(peer['name'] ?? endpoint.host),
+        ));
       } catch (_) {
         continue;
       }
