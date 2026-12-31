@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/domain/config_candidate.dart';
-import '../lib/domain/candidate_ranker.dart';
+import 'package:zvc/domain/config_candidate.dart';
+import 'package:zvc/domain/candidate_ranker.dart';
 
 void main() {
   const ranker = CandidateRanker();
