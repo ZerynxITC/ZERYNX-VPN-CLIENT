@@ -34,6 +34,9 @@ jobs:
       - name: Enable desktop target
         if: matrix.platform != 'android'
         run: flutter config --enable-${{ matrix.platform }}-desktop
+      - name: Generate native platform runners
+        working-directory: apps/zvc_flutter
+        run: flutter create --platforms=windows,macos,linux,android .
       - name: Install dependencies
         working-directory: apps/zvc_flutter
         run: flutter pub get
