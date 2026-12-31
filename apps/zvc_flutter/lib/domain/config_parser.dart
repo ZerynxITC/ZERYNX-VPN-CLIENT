@@ -8,7 +8,7 @@ import 'config_candidate.dart';
 /// Full URI values are retained only in memory for later engine integration.
 class ConfigParser {
   static final _uriPattern = RegExp(
-    r"""(?:vless|vmess|trojan|ss|hysteria2|hy2|socks|socks5|http|https|tuic)://[^\s"'<>]+""",
+    r"""(?:vless|vmess|trojan|ss|hysteria2|hy2|socks|socks5|http|https|wireguard|wg|tuic)://[^\s"'<>]+""",
     caseSensitive: false,
   );
 
@@ -41,6 +41,7 @@ class ConfigParser {
         'hy2' || 'hysteria2' => CandidateProtocol.hysteria2,
         'socks' || 'socks5' => CandidateProtocol.socks,
         'http' || 'https' => CandidateProtocol.http,
+        'wireguard' || 'wg' => CandidateProtocol.wireguard,
         _ => CandidateProtocol.unknown,
       };
       if (protocol == CandidateProtocol.unknown) return null;
