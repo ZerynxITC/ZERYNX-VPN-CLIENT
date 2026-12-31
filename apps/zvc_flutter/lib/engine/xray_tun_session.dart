@@ -312,6 +312,9 @@ class XrayTunSession {
                 line.isNotEmpty && !line.toLowerCase().contains("there aren't any dns servers"))
             .toList(growable: false);
         original[service] = values;
+        // Persist each service's original DNS before mutating it so a crash or
+        // forced process exit can still recover the partially-applied changes.
+        await backup.writeAsString(jsonEncode(original), flush: true);
         final applied = await Process.run(
           'networksetup',
           ['-setdnsservers', service, '1.1.1.1', '1.0.0.1'],
