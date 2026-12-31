@@ -2,9 +2,9 @@
 
 **A network-aware, multi-platform proxy/VPN client.** Target platforms: Windows 10/11, macOS, Linux and Android.
 
-> **Status: foundation preview, not a working VPN client yet.** This initial commit establishes the visual shell, a deterministic ranking primitive and CI build matrix. Public-source collection, protocol-core integration, system tunnelling, platform-specific permissions, leak tests and signed production releases are still under development.
+> **Status: development preview; not yet a production VPN client.** The current foundation collects curated public feeds, parses and deduplicates connection links, ranks measured candidates, and runs a desktop Xray-backed HTTPS benchmark. Protocol JSON adapters currently cover VLESS, VMess, Trojan, Shadowsocks, Hysteria2, SOCKS, HTTP and WireGuard. Cross-platform system tunnelling, Android VpnService, subscription/profile management, leak tests, signing and production validation remain unfinished.
 
-Current desktop builds now include a local Xray-backed HTTPS preflight path for supported share links. This is a benchmark path only: it does not yet install an OS-wide proxy or TUN/VPN session. Android currently reports TCP endpoint reachability only.
+Desktop currently starts a local Xray HTTP proxy and verifies an HTTPS request through it; it does not install an OS-wide proxy or TUN/VPN session. Android currently reports TCP endpoint reachability only. WireGuard config generation is implemented, but a live handshake and tunnel are not yet verified. Unsupported protocols must be rejected rather than shown as connected.
 
 See [the platform capability matrix and v1.0 release gates](docs/PLATFORM_MATRIX.md) for exact per-device support and what remains before a production release.
 
