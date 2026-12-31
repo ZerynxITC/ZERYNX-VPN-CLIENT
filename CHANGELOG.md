@@ -4,6 +4,7 @@
 
 - Expanded source discovery with Derafsh's periodically tested aggregate feed.
 - Added public Telegram preview sources tracked by Derafsh, including its built-in and community-accepted channel set, plus PattNG's public channel.
+- Added dynamic discovery of newly accepted Derafsh Telegram channels from its public moderation manifest; rejected and pending submissions are excluded.
 - Added HTML entity decoding so Telegram preview posts with escaped query parameters are parsed correctly.
 - Added parser tests for Telegram HTML posts and base64 subscription feeds.
 - Added source-catalog tests for HTTPS-only endpoints and unique source identifiers.
