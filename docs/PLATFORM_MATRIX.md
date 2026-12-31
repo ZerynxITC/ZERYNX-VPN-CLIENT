@@ -4,6 +4,10 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 
 ## Current implementation
 
+- Manual profile import and collection management are wired into the Flutter UI. Subscription metadata, URLs and raw profile material are stored through the encrypted platform secure-storage plugin. HTTPS subscriptions support bounded downloads (2 MiB), timeouts, redirect revalidation, refresh, enable/disable and deletion.
+- Standard WireGuard text configs and URI links are parsed into Xray WireGuard outbound profiles.
+- Desktop users can start a persistent Xray-backed local HTTP proxy after an HTTPS probe succeeds. The app displays its loopback address and provides a disconnect/cleanup action. This does not change operating-system proxy settings and is not a full-device VPN.
+
 | Capability | Windows 10/11 | macOS | Linux | Android |
 |---|---|---|---|---|
 | Public HTTPS feed collection | Implemented | Implemented | Implemented | Implemented |
