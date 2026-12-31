@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'benchmark/tcp_probe.dart';
 import 'domain/candidate_ranker.dart';
