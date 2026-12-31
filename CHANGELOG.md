@@ -8,6 +8,10 @@
 - Added dynamic discovery of newly accepted Derafsh Telegram channels from its public moderation manifest; rejected and pending submissions are excluded.
 - Fixed the Derafsh channel-manifest handle-validation expression.
 - Added HTML entity decoding so Telegram preview posts with escaped query parameters are parsed correctly.
+- Added balanced source/protocol probe batching to avoid spending the entire test budget on the first feed.
+- Added repeated HTTPS egress probes through Xray and calculate median response latency, success ratio, packet-loss estimate and stability.
+- Smart Connect shortlist is capped at 20 verified, de-duplicated endpoints; TCP-only reachability and failed protocol probes are excluded.
+- Added ranker tests for unverified candidates, duplicate endpoints, shortlist limits and measured quality ordering.
 - Added parser tests for Telegram HTML posts and base64 subscription feeds.
 - Expanded source-catalog tests to cover the additional collectors, HTTPS-only endpoints and unique source identifiers.
 - Added the four-client parity roadmap and explicit acceptance gates for Derafsh, ArasClient, PattNG and PattN.
@@ -15,4 +19,4 @@
 
 ### Known limitations
 
-This is a preview, not full four-client parity or a production-ready VPN release. Android native VpnService/TUN and per-app routing are not implemented. Desktop tunnel code still needs real-device DNS/route rollback, leak, sleep/wake and network-handover verification. Aether/WARP, Psiphon/Tor, AmneziaWG, sing-box, TUIC, encrypted .arasc containers, protected profiles, provider announcements and advanced routing remain incomplete. Public feed results are untrusted candidates and must be tested on the user's own network.
+This is a preview, not full four-client parity or a production-ready VPN release. Android native VpnService/TUN and per-app routing are not implemented. Desktop TUN still needs real-device DNS/route rollback, leak, sleep/wake and network-handover verification. Aether/WARP, Psiphon/Tor, AmneziaWG, sing-box, TUIC, encrypted .arasc containers, protected profiles, provider announcements and advanced routing remain incomplete. Current connection quality measurements are session-local and do not yet learn from longitudinal per-network history. Public feed results are untrusted candidates and must be tested on the user's own network.
