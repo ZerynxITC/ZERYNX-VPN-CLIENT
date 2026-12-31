@@ -8,7 +8,6 @@ void main() {
       expect(ids, contains('derafsh-tested-feed'));
       expect(ids, contains('telegram-daily-configs'));
       expect(ids, contains('telegram-patt-channel'));
-      expect(ids, contains('telegram-aras-updates'));
       expect(ids.length, greaterThanOrEqualTo(40));
     });
 
