@@ -61,50 +61,23 @@ jobs:
               raise SystemExit("Flutter minSdk declaration not found")
           p.write_text(s)
           PY
-      - name: Require administrator rights for Windows TUN
+      - name: Set Windows linker UAC execution level
         if: matrix.platform == 'windows'
         working-directory: apps/zvc_flutter
         shell: pwsh
         run: |
-          $manifest = 'windows/runner/runner.exe.manifest'
-          if (-not (Test-Path $manifest)) { throw 'Generated Windows application manifest is missing.' }
-          [xml]$manifestXml = Get-Content -Raw $manifest
-          $ns = 'urn:schemas-microsoft-com:asm.v1'
-          $assembly = $manifestXml.DocumentElement
-          if ($assembly.LocalName -ne 'assembly' -or $assembly.NamespaceURI -ne $ns) {
-            throw 'Generated Windows application manifest has an unexpected assembly namespace.'
+          $cmake = 'windows/CMakeLists.txt'
+          if (-not (Test-Path $cmake)) { throw 'Generated Windows CMake project is missing.' }
+          $content = Get-Content -Raw $cmake
+          $anchor = 'add_subdirectory("runner")'
+          $option = 'target_link_options(${BINARY_NAME} PRIVATE "/MANIFESTUAC:level=''requireAdministrator'' uiAccess=''false''")'
+          if (-not $content.Contains($anchor)) { throw 'Could not find Windows runner target in CMakeLists.' }
+          if (-not $content.Contains('/MANIFESTUAC:level=')) {
+            $content = $content.Replace($anchor, $anchor + "`r`n" + $option)
           }
-          $trustInfo = $assembly.SelectSingleNode("./*[local-name()='trustInfo']")
-          if ($null -eq $trustInfo) {
-            $trustInfo = $manifestXml.CreateElement('trustInfo', $ns)
-            [void]$assembly.AppendChild($trustInfo)
-          }
-          $security = $trustInfo.SelectSingleNode("./*[local-name()='security']")
-          if ($null -eq $security) {
-            $security = $manifestXml.CreateElement('security', $ns)
-            [void]$trustInfo.AppendChild($security)
-          }
-          $privileges = $security.SelectSingleNode("./*[local-name()='requestedPrivileges']")
-          if ($null -eq $privileges) {
-            $privileges = $manifestXml.CreateElement('requestedPrivileges', $ns)
-            [void]$security.AppendChild($privileges)
-          }
-          $level = $privileges.SelectSingleNode("./*[local-name()='requestedExecutionLevel']")
-          if ($null -eq $level) {
-            $level = $manifestXml.CreateElement('requestedExecutionLevel', $ns)
-            [void]$privileges.AppendChild($level)
-          }
-          $level.SetAttribute('level', 'requireAdministrator')
-          $level.SetAttribute('uiAccess', 'false')
-          $settings = [System.Xml.XmlWriterSettings]::new()
-          $settings.Encoding = [System.Text.UTF8Encoding]::new($false)
-          $settings.Indent = $true
-          $writer = [System.Xml.XmlWriter]::Create((Resolve-Path $manifest), $settings)
-          try { $manifestXml.Save($writer) } finally { $writer.Dispose() }
-          [xml]$verifiedManifest = Get-Content -Raw $manifest
-          $verifiedLevel = $verifiedManifest.SelectSingleNode("//*[local-name()='requestedExecutionLevel']")
-          if ($null -eq $verifiedLevel -or $verifiedLevel.GetAttribute('level') -ne 'requireAdministrator') {
-            throw 'Windows VPN elevation manifest validation failed.'
+          Set-Content -Path $cmake -Value $content -Encoding utf8
+          if (-not (Select-String -Path $cmake -Pattern 'MANIFESTUAC:level=.*requireAdministrator')) {
+            throw 'Windows linker UAC elevation option was not applied.'
           }
       - name: Remove generated Flutter counter test (Unix)
         if: runner.os != 'Windows'
