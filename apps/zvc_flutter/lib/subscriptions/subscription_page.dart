@@ -300,6 +300,32 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
+  String _formatBytes(int value) {
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    var amount = value.toDouble();
+    var unit = 0;
+    while (amount >= 1024 && unit < units.length - 1) {
+      amount /= 1024;
+      unit++;
+    }
+    return '${amount.toStringAsFixed(unit == 0 ? 0 : 1)} ${units[unit]}';
+  }
+
+  String _usageLabel(SubscriptionEntry entry) {
+    final parts = <String>[];
+    final used = (entry.uploadBytes ?? 0) + (entry.downloadBytes ?? 0);
+    if (entry.totalBytes != null && entry.totalBytes! > 0) {
+      parts.add('${_formatBytes(used)} / ${_formatBytes(entry.totalBytes!)}');
+    } else if (used > 0) {
+      parts.add('${_formatBytes(used)} used');
+    }
+    if (entry.expiresAt != null) {
+      final expiry = entry.expiresAt!.toLocal();
+      parts.add('Expires ${expiry.year.toString().padLeft(4, '0')}-${expiry.month.toString().padLeft(2, '0')}-${expiry.day.toString().padLeft(2, '0')}');
+    }
+    return parts.isEmpty ? '' : ' • ${parts.join(' • ')}';
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
@@ -363,7 +389,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                   ),
                                   title: Text(entry.name),
                                   subtitle: Text(
-                                    '${entry.kind.toUpperCase()} • ${entry.profileCount} profiles',
+                                    '${entry.kind.toUpperCase()} • ${entry.profileCount} profiles${_usageLabel(entry)}',
                                   ),
                                   trailing: SizedBox(
                                     width: 192,
