@@ -262,9 +262,11 @@ class XrayTunSession {
       return;
     }
     state = XrayTunnelState.stopping;
+    // Clear stale errors before teardown; _restoreMacDns may set a new,
+    // actionable warning that must survive the disconnect operation.
+    lastError = null;
     await _stopProcess();
     state = XrayTunnelState.disconnected;
-    lastError = null;
     verifiedExitIp = null;
   }
 
