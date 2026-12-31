@@ -162,6 +162,25 @@ void main() {
     expect(peer['allowedIPs'], ['0.0.0.0/0', '::/0']);
   });
 
+  test('preserves WireGuard MTU, PSK, keepalive, reserved bytes and routes', () {
+    final config = builder.build(
+      'wireguard://private-key@wg.example:51820'
+      '?publickey=server-key&presharedkey=peer-psk&keepalive=25'
+      '&mtu=1380&reserved=1,2,3&address=10.0.0.2%2F32'
+      '&allowedips=0.0.0.0%2F0&dns=1.1.1.1',
+      localPort: 10828,
+    );
+    final settings = ((config['outbounds'] as List).first as Map)['settings'] as Map;
+    expect(settings['mtu'], 1380);
+    expect(settings['reserved'], [1, 2, 3]);
+    expect(settings['address'], ['10.0.0.2']);
+    expect(settings['remoteDNS'], ['1.1.1.1']);
+    final peer = (settings['peers'] as List).first as Map;
+    expect(peer['preSharedKey'], 'peer-psk');
+    expect(peer['keepAlive'], 25);
+    expect(peer['allowedIPs'], ['0.0.0.0/0']);
+  });
+
   test('builds MASQUE with an imported WARP device identity', () {
     final identity = Uri.encodeComponent(jsonEncode({
       'privateKey': 'p256-private-key',
