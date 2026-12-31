@@ -36,18 +36,23 @@ class SourceManager {
     final all = <String, ConfigCandidate>{};
     var ok = 0;
     var failed = 0;
-    for (final source in sources) {
-      try {
-        final body = await _download(source.url);
-        final parsed = _parser.parseText(body, sourceId: source.id);
-        for (final item in parsed) {
-          all.putIfAbsent(item.id, () => item);
+    final queue = List<SourceDefinition>.from(sources);
+    Future<void> worker() async {
+      while (queue.isNotEmpty) {
+        final source = queue.removeAt(0);
+        try {
+          final body = await _download(source.url);
+          final parsed = _parser.parseText(body, sourceId: source.id);
+          for (final item in parsed) {
+            all.putIfAbsent(item.id, () => item);
+          }
+          ok++;
+        } catch (_) {
+          failed++;
         }
-        ok++;
-      } catch (_) {
-        failed++;
       }
     }
+    await Future.wait(List.generate(6, (_) => worker()));
     return SourceResult(
       candidates: all.values.toList(growable: false),
       sourcesSucceeded: ok,
