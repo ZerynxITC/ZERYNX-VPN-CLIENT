@@ -442,7 +442,9 @@ class _DashboardPageState extends State<DashboardPage> {
                                     ),
                                     IconButton(
                                       tooltip: 'Connect full-device VPN tunnel',
-                                      onPressed: _busy ? null : () => _connectCandidate(c),
+                                      onPressed: _busy || Platform.isAndroid || c.protocol == CandidateProtocol.http
+                                        ? null
+                                        : () => _connectCandidate(c),
                                       icon: const Icon(Icons.play_circle_outline),
                                     ),
                                   ],
