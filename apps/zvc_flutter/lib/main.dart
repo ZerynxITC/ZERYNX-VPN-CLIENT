@@ -50,6 +50,20 @@ class _DashboardPageState extends State<DashboardPage> {
   List<RankedCandidate> _ranked = const [];
   XrayTunSession? _tunSession;
 
+  Future<void> _smartConnect() async {
+    final eligible = _ranked
+        .where((item) =>
+            item.candidate.tunnelVerified == true &&
+            item.candidate.rawUri != null)
+        .toList(growable: false);
+    if (eligible.isEmpty) {
+      setState(() => _status =
+          'Smart Connect needs at least one successful protocol-level HTTPS verification.');
+      return;
+    }
+    await _connectCandidate(eligible.first.candidate);
+  }
+
   Future<void> _connectCandidate(ConfigCandidate candidate) async {
     if (Platform.isAndroid) {
       setState(() => _status =
@@ -285,10 +299,26 @@ class _DashboardPageState extends State<DashboardPage> {
                                 height: 16,
                                 child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.radar_rounded),
-                        label: Text(_busy ? 'SCANNING SOURCES…' : 'DISCOVER & TEST'),
+                        label: Text(_busy ? 'SCANNING…' : 'DISCOVER & TEST'),
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF55E6D0),
                           foregroundColor: const Color(0xFF071016),
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ||
+                                !_ranked.any((item) =>
+                                    item.candidate.tunnelVerified == true)
+                            ? null
+                            : _smartConnect,
+                        icon: const Icon(Icons.auto_awesome),
+                        label: const Text('SMART CONNECT'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF55E6D0),
                           padding: const EdgeInsets.symmetric(vertical: 17),
                         ),
                       ),
