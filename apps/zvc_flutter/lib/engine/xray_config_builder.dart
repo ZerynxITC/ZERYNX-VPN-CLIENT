@@ -219,7 +219,7 @@ class XrayConfigBuilder {
         .where((value) => value.isNotEmpty)
         .toList();
     final peer = <String, dynamic>{
-      'endpoint': '${uri.host}:${_port(uri)}',
+      'endpoint': '${uri.host.contains(':') ? '[${uri.host}]' : uri.host}:${_port(uri)}',
       'publicKey': publicKey,
       'allowedIPs': allowedIps,
     };
