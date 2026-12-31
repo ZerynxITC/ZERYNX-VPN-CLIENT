@@ -53,7 +53,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> _smartConnect() async {
     final eligible = _ranked
         .where((item) =>
-            item.candidate.tunnelVerified == true &&
+            item.candidate.protocolVerified == true &&
             item.candidate.rawUri != null)
         .toList(growable: false);
     if (eligible.isEmpty) {
@@ -127,7 +127,7 @@ class _DashboardPageState extends State<DashboardPage> {
         _discovered = result.candidates.length;
         _status = Platform.isAndroid
             ? 'Checking public endpoint reachability…'
-            : 'Starting the local protocol engine for real tunnel tests…';
+            : 'Starting the local Xray engine for protocol-level HTTPS probes…';
       });
 
       final candidates = result.candidates
@@ -160,7 +160,7 @@ class _DashboardPageState extends State<DashboardPage> {
               latencyMs: probe.latencyMs,
               successRate: probe.reachable ? 1 : 0,
               stability: probe.reachable ? .25 : 0,
-              tunnelVerified: false,
+              protocolVerified: false,
               lastTestedAt: DateTime.now(),
             );
           } else {
@@ -178,7 +178,7 @@ class _DashboardPageState extends State<DashboardPage> {
               downloadMbps: probe.downloadMbps,
               successRate: probe.success ? 1 : 0,
               stability: probe.success ? 1 : 0,
-              tunnelVerified: probe.success,
+              protocolVerified: probe.success,
               lastTestedAt: DateTime.now(),
             );
           }
@@ -199,7 +199,7 @@ class _DashboardPageState extends State<DashboardPage> {
         _ranked = ranked;
         _status = Platform.isAndroid
             ? 'Endpoint preflight complete. Full Android VPN tunnel is not enabled in this build.'
-            : 'Protocol-level HTTPS tunnel verification complete.';
+            : 'Protocol-level HTTPS verification complete.';
       });
     } catch (error) {
       if (mounted) setState(() => _status = 'Discovery failed: $error');
@@ -285,7 +285,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           letterSpacing: 1.0)),
                   const SizedBox(height: 8),
                   const Text(
-                    'Collect community feeds, deduplicate candidates and check endpoint reachability on your current network.',
+                    'Collect feeds, deduplicate profiles, probe endpoints through Xray and rank measured candidates for Smart Connect.',
                     style: TextStyle(color: Color(0xFF91A0B5), fontSize: 13),
                   ),
                   const SizedBox(height: 22),
@@ -312,7 +312,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: OutlinedButton.icon(
                         onPressed: _busy ||
                                 !_ranked.any((item) =>
-                                    item.candidate.tunnelVerified == true)
+                                    item.candidate.protocolVerified == true)
                             ? null
                             : _smartConnect,
                         icon: const Icon(Icons.auto_awesome),
@@ -364,7 +364,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             letterSpacing: 1.1,
                             fontSize: 12)),
                     Spacer(),
-                    _Pill('TCP PREFLIGHT ONLY'),
+                    _Pill(Platform.isAndroid ? 'TCP PREFLIGHT ONLY' : 'XRAY HTTPS PROBE'),
                   ]),
                   const SizedBox(height: 8),
                   Expanded(
@@ -431,7 +431,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Safety note: TCP reachability is only a preflight check. It does not verify a VPN handshake, tunnel, privacy or usable internet through the proxy. No VPN connection is started in this build.',
+                    'Safety note: Android results are TCP preflight only. Desktop candidates receive an HTTPS probe through Xray; the Connect action separately starts the native TUN and verifies the system exit IP. A successful probe alone is not a connected VPN.',
                     style: TextStyle(color: Color(0xFF718096), fontSize: 10),
                   ),
                 ],
