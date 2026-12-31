@@ -6,7 +6,7 @@ import 'config_candidate.dart';
 /// downloaded content. Credential-bearing raw URIs must never be logged.
 class ConfigParser {
   static final _uriPattern = RegExp(
-    r"""(?:vless|vmess|trojan|ss|hysteria2|hy2|socks|socks5|http|https|wireguard|wg|masque|tuic)://[^\s"'<>]+""",
+    r"""(?:vless|vmess|trojan|ss|hysteria2|hy2|anytls|socks|socks5|http|https|wireguard|wg|masque|tuic)://[^\s"'<>]+""",
     caseSensitive: false,
   );
 
@@ -106,6 +106,7 @@ class ConfigParser {
         'vless' => CandidateProtocol.vless,
         'trojan' => CandidateProtocol.trojan,
         'hy2' || 'hysteria2' => CandidateProtocol.hysteria2,
+        'anytls' => CandidateProtocol.anytls,
         'socks' || 'socks5' => CandidateProtocol.socks,
         'http' || 'https' => CandidateProtocol.http,
         'wireguard' || 'wg' => CandidateProtocol.wireguard,
