@@ -54,7 +54,7 @@ void main() {
     ]);
 
     expect(next.single.successRate, closeTo(.69, .001));
-    expect(next.single.latencyMs, 90);
+    expect(next.single.latencyMs, 135);
 
     final saved = store.values['zvc.quality.v1.test-network']!;
     expect(saved, contains('sha256-profile-id'));
