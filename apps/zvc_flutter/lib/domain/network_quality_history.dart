@@ -10,13 +10,20 @@ import '../subscriptions/subscription_repository.dart';
 /// fingerprint. It stores only hashed profile IDs and numeric measurements;
 /// never raw share URIs, credentials, traffic contents or browsing history.
 class NetworkQualityHistory {
-  NetworkQualityHistory({required SecretStore store}) : _store = store;
+  NetworkQualityHistory({
+    required SecretStore store,
+    Future<String> Function()? networkKeyProvider,
+  })  : _store = store,
+        _networkKeyProvider = networkKeyProvider;
 
   final SecretStore _store;
+  final Future<String> Function()? _networkKeyProvider;
   static const _maxProfiles = 300;
   static const _maxSamplesPerProfile = 8;
 
   Future<String> _networkKey() async {
+    final provider = _networkKeyProvider;
+    if (provider != null) return provider();
     try {
       final interfaces = await NetworkInterface.list(
         includeLoopback: false,
