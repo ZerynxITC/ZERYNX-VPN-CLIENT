@@ -1,9 +1,5 @@
 name: ZVC Build
 
-concurrency:
-  group: zvc-build-${{ github.ref }}
-  cancel-in-progress: false
-
 on:
   workflow_dispatch:
   push:
