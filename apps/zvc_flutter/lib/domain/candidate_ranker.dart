@@ -55,9 +55,10 @@ class CandidateRanker {
     if (c.protocolVerified != true) return 0;
     final latency = c.latencyMs == null ? 0.0 : _inverse(c.latencyMs!, 40, 1500);
     final speed = c.downloadMbps == null ? 0.0 : _linear(c.downloadMbps!, 0, 30);
-    final loss = c.packetLossPercent == null
+    final lossValue = c.probeFailurePercent ?? c.packetLossPercent;
+    final loss = lossValue == null
         ? 0.0
-        : 1 - _linear(c.packetLossPercent!, 0, 100);
+        : 1 - _linear(lossValue, 0, 100);
     final success = c.successRate == null ? 0.0 : _linear(c.successRate!, 0, 1);
     final stability = c.stability == null ? 0.0 : _linear(c.stability!, 0, 1);
     var value = latency * .22 +
