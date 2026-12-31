@@ -62,7 +62,8 @@ class _DashboardPageState extends State<DashboardPage> {
     final eligible = _ranked
         .where((item) =>
             item.candidate.protocolVerified == true &&
-            item.candidate.rawUri != null)
+            item.candidate.rawUri != null &&
+            item.candidate.protocol != CandidateProtocol.http)
         .toList(growable: false);
     if (eligible.isEmpty) {
       setState(() => _status =
@@ -320,7 +321,8 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: OutlinedButton.icon(
                         onPressed: _busy ||
                                 !_ranked.any((item) =>
-                                    item.candidate.protocolVerified == true)
+                                    item.candidate.protocolVerified == true &&
+                                    item.candidate.protocol != CandidateProtocol.http)
                             ? null
                             : _smartConnect,
                         icon: const Icon(Icons.auto_awesome),
