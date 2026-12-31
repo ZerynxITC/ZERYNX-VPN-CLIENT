@@ -127,7 +127,7 @@ class XrayBenchmarkEngine {
     if (!executableWritten) throw const FormatException('Xray executable missing from verified archive');
     if (!Platform.isWindows) {
       final chmod = await Process.run('chmod', ['700', executable.path]);
-      if (chmod.exitCode != 0) throw ProcessException('chmod failed', 'chmod', ['700', executable.path]);
+      if (chmod.exitCode != 0) throw ProcessException('chmod', ['700', executable.path], 'chmod failed');
     }
     return executable.path;
   }
