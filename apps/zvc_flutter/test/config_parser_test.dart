@@ -34,6 +34,25 @@ void main() {
     expect(result, hasLength(1));
   });
 
+  test('parses SOCKS5 and HTTP proxy profiles', () {
+    final socks = parser.parseUri(
+      'socks5://user:pass@socks.example:1080#SOCKS',
+      sourceId: 'fixture',
+    );
+    expect(socks, isNotNull);
+    expect(socks!.protocol, CandidateProtocol.socks);
+    expect(socks.host, 'socks.example');
+    expect(socks.port, 1080);
+
+    final http = parser.parseUri(
+      'http://proxy.example:8080#HTTP',
+      sourceId: 'fixture',
+    );
+    expect(http, isNotNull);
+    expect(http!.protocol, CandidateProtocol.http);
+    expect(http.port, 8080);
+  });
+
   test('rejects malformed and unsupported links', () {
     expect(parser.parseUri('vless://not-a-valid-endpoint', sourceId: 'x'), isNull);
     expect(parser.parseUri('ftp://example.com:21', sourceId: 'x'), isNull);
