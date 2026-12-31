@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0 release candidate
 
 - Added encrypted local storage for subscription sources and profile material.
 - Added bounded HTTPS subscription download, refresh, enable/disable and deletion.
