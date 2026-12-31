@@ -6,6 +6,8 @@ import 'domain/candidate_ranker.dart';
 import 'domain/config_candidate.dart';
 import 'sources/source_manager.dart';
 import 'engine/xray_benchmark_engine.dart';
+import 'subscriptions/subscription_page.dart';
+import 'subscriptions/subscription_repository.dart';
 
 void main() => runApp(const ZvcApp());
 
@@ -192,6 +194,20 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     const Spacer(),
                     const _Pill('NETWORK DISCOVERY'),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'Profiles and subscriptions',
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SubscriptionPage(
+                            repository: SubscriptionRepository(
+                              store: FlutterSecretStore(),
+                            ),
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.inventory_2_outlined),
+                    ),
                   ]),
                   const SizedBox(height: 34),
                   const Text('FIND YOUR BEST ROUTE.',
