@@ -7,7 +7,7 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 | Capability | Windows 10/11 | macOS | Linux | Android |
 |---|---|---|---|---|
 | Public HTTPS feed collection | Implemented | Implemented | Implemented | Implemented |
-| URI parsing and deduplication | Implemented (VLESS, VMess, Trojan, Shadowsocks, Hysteria2 parser coverage is partial) | Same | Same | Same |
+| URI parsing and deduplication | Implemented (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, SOCKS, HTTP, WireGuard) | Same | Same | Same |
 | Bounded endpoint TCP preflight | Implemented | Implemented | Implemented | Implemented |
 | Xray process bootstrap with pinned SHA-256 | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
 | Real HTTPS request through a local Xray proxy | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
@@ -15,7 +15,7 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 | Auto-connect and persistent profiles | Not implemented | Not implemented | Not implemented | Not implemented |
 | Per-app routing / split tunnelling | Not implemented | Not implemented | Not implemented | Not implemented |
 
-The desktop probe starts a local Xray HTTP proxy and verifies HTTPS through it. It does **not** install a system proxy, create a TUN interface, or provide an always-on VPN session. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel.
+The desktop probe starts a local Xray HTTP proxy and verifies HTTPS through it. It does **not** install a system proxy, create a TUN interface, or provide an always-on VPN session. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel. WireGuard outbound JSON generation is implemented against the documented Xray schema, but live handshake verification remains pending.
 
 ## Version 1.0 release gates
 
