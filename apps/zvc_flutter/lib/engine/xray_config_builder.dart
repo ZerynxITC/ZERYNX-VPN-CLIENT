@@ -14,6 +14,7 @@ class XrayConfigBuilder {
       'socks' || 'socks5' => _socks(rawUri),
       'http' || 'https' => _httpProxy(rawUri),
       'wireguard' || 'wg' => _wireguard(rawUri),
+      'masque' => _masque(rawUri),
       _ => throw FormatException('Unsupported Xray protocol: $scheme'),
     };
     return {
@@ -249,6 +250,57 @@ class XrayConfigBuilder {
             .where((value) => value.isNotEmpty)
             .toList(),
       },
+    };
+  }
+
+  Map<String, dynamic> _masque(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    final q = uri.queryParameters;
+    final credentials = Uri.decodeComponent(uri.userInfo);
+    String? user;
+    String? password;
+    if (credentials.isNotEmpty) {
+      final separator = credentials.indexOf(':');
+      if (separator < 1) {
+        throw const FormatException('MASQUE credentials must be username:password');
+      }
+      user = credentials.substring(0, separator);
+      password = credentials.substring(separator + 1);
+    }
+    final alpn = (q['alpn'] ?? 'h3').split(',');
+    final stream = <String, dynamic>{
+      'network': 'masque',
+      'masqueSettings': {
+        'host': q['host'] ?? q['sni'] ?? uri.host,
+        'path': q['path'] ?? '/.well-known/masque/ip/{target}/{ipproto}/',
+        if (user != null) 'user': user,
+        if (password != null) 'pass': password,
+      },
+    };
+    _secure(
+      stream,
+      'tls',
+      q['sni'] ?? uri.host,
+      q['fp'],
+      null,
+      null,
+      null,
+      alpn.join(','),
+      network: 'masque',
+    );
+    return {
+      'tag': 'proxy',
+      'protocol': 'masque',
+      'settings': {
+        'address': uri.host,
+        'port': _port(uri),
+        'remoteDNS': (q['dns'] ?? '1.1.1.1,1.0.0.1')
+            .split(',')
+            .map((value) => value.trim())
+            .where((value) => value.isNotEmpty)
+            .toList(),
+      },
+      'streamSettings': stream,
     };
   }
 
