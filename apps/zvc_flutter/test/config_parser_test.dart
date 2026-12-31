@@ -56,6 +56,17 @@ PersistentKeepalive = 25
     expect(candidates.single.rawUri, contains('server-public'));
   });
 
+  test('parses MASQUE share links', () {
+    final candidate = parser.parseUri(
+      'masque://user:pass@masque.example:443',
+      sourceId: 'fixture',
+    );
+    expect(candidate, isNotNull);
+    expect(candidate!.protocol, CandidateProtocol.masque);
+    expect(candidate.host, 'masque.example');
+    expect(candidate.port, 443);
+  });
+
   test('parses WireGuard endpoint share links', () {
     final candidate = parser.parseUri(
       'wireguard://private-key@wg.example:51820?publickey=server-public',
