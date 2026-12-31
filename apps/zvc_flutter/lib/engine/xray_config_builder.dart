@@ -314,8 +314,8 @@ class XrayConfigBuilder {
         .toList();
     final address = (q['address'] ?? '10.0.0.1,fd59:7153:2388:b5fd::1')
         .split(',')
-        .map((value) => value.trim().split('/').first)
-        .where((value) => InternetAddress.tryParse(value) != null)
+        .map((value) => value.trim())
+        .where((value) => InternetAddress.tryParse(value.split('/').first) != null)
         .toList();
     final reservedRaw = q['reserved'];
     List<int>? reserved;
