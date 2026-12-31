@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - name: Download all platform artifacts from the validated run
+      - name: Download Android and Windows artifacts from the validated run
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -33,21 +33,23 @@ jobs:
         with:
           tag_name: v1.1.0
           target_commitish: ${{ github.event.workflow_run.head_sha }}
-          name: ZERYNX VPN CLIENT v1.1.0 preview
+          name: ZERYNX VPN CLIENT v1.1.0 Android + Windows preview
           draft: false
           prerelease: true
           generate_release_notes: true
           body: |
-            ZERYNX VPN CLIENT v1.1.0 preview.
+            ZERYNX VPN CLIENT v1.1.0 preview for Android and Windows only.
 
-            This preview adds Derafsh aggregate-feed discovery and public Telegram source collection, including HTML-aware config extraction.
+            Included: Android APKs for armeabi-v7a, arm64-v8a and x86_64; Windows x64 installer and portable archive.
 
-            Important limitations:
-            - Android native VpnService/TUN and per-app routing are not implemented.
-            - Desktop TUN code still requires real-device DNS/route rollback, leak, sleep/wake and network-handover validation.
-            - Aether/WARP, Psiphon/Tor, AmneziaWG, sing-box, TUIC, protected profiles, encrypted .arasc archives and advanced routing are not yet complete.
-            - Public feeds and Telegram configs are untrusted candidates and are re-tested on the user's network.
-            - This is not full feature parity with Derafsh, ArasClient, PattNG or PattN.
+            Validation boundaries:
+            - Android VpnService/TUN and Windows Xray TUN/Wintun integration are implemented in code, but physical-device route, DNS, IPv6 and leak testing is still required before describing either platform as production-verified.
+            - Android Always-on/boot recovery and per-app routing are not implemented.
+            - Windows requires administrator elevation for TUN; this build requests elevation. WFP leak protection and route/DNS rollback still require real-machine validation.
+            - macOS and Linux are intentionally deferred and are not included in this release.
+            - Aether/WARP, Psiphon/Tor, AmneziaWG, sing-box, TUIC, protected profiles and encrypted .arasc archives are not complete.
+            - Public feeds and Telegram configs are untrusted candidates and must be re-tested on the user's network.
+            - This preview does not claim full feature parity with Derafsh, ArasClient, PattNG or PattN.
           files: |
             release-assets/**/*
             LICENSE

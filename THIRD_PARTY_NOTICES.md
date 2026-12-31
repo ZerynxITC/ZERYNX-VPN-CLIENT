@@ -2,7 +2,7 @@
 
 ## Xray-core runtime
 
-ZVC downloads the pinned Xray-core runtime from the ZERYNX-maintained distribution endpoint at first use. Xray-core is distributed under GNU General Public License version 3.0 (GPL-3.0-only). The runtime archive includes its upstream license and required data files where provided.
+ZVC downloads the pinned Xray-core runtime from the upstream patterniha/Xray-core GitHub release endpoint at first use. Xray-core is distributed under GNU General Public License version 3.0 (GPL-3.0-only). The runtime archive includes its upstream license and required data files where provided.
 
 - Runtime source/distribution: https://github.com/patterniha/Xray-core
 - License text: [LICENSE](./LICENSE)

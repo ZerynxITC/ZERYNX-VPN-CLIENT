@@ -423,6 +423,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width > 780;
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -447,10 +448,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           color: Color(0xFF071016), size: 28),
                     ),
                     const SizedBox(width: 14),
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('ZERYNX',
+                        const Text('ZERYNX',
                             style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w900,
@@ -458,7 +459,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         Text('VPN CLIENT  /  ZVC',
                             style: TextStyle(
                                 fontSize: 10,
-                                color: Color(0xFF91A0B5),
+                                color: colors.onSurfaceVariant,
                                 letterSpacing: 2)),
                       ],
                     ),
@@ -498,7 +499,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   const SizedBox(height: 8),
                   Text(
                     zvcText(context, 'Collect feeds, deduplicate profiles, probe endpoints through Xray and rank measured candidates for Smart Connect.'),
-                    style: TextStyle(color: Color(0xFF91A0B5), fontSize: 13),
+                    style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
                   ),
                   const SizedBox(height: 22),
                   Row(children: [
@@ -513,8 +514,8 @@ class _DashboardPageState extends State<DashboardPage> {
                             : const Icon(Icons.radar_rounded),
                         label: Text(_busy ? 'SCANNING…' : 'DISCOVER & TEST'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF55E6D0),
-                          foregroundColor: const Color(0xFF071016),
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 17),
                         ),
                       ),
@@ -531,7 +532,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         icon: const Icon(Icons.auto_awesome),
                         label: Text(zvcText(context, 'SMART CONNECT')),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF55E6D0),
+                          foregroundColor: colors.primary,
                           padding: const EdgeInsets.symmetric(vertical: 17),
                         ),
                       ),
@@ -539,8 +540,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   ]),
                   const SizedBox(height: 14),
                   Text(_status,
-                      style: const TextStyle(
-                          color: Color(0xFF55E6D0), fontSize: 12)),
+                      style: TextStyle(
+                          color: colors.primary, fontSize: 12)),
                   if (_tunSession?.isConnected == true || _androidConnected)
                     Align(
                       alignment: Alignment.centerLeft,
@@ -582,17 +583,17 @@ class _DashboardPageState extends State<DashboardPage> {
                   const SizedBox(height: 8),
                   Expanded(
                     child: _ranked.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               zvcText(context, 'No results yet. Start discovery to scan public feeds.'),
-                              style: TextStyle(color: Color(0xFF718096)),
+                              style: TextStyle(color: colors.onSurfaceVariant),
                               textAlign: TextAlign.center,
                             ),
                           )
                         : ListView.separated(
                             itemCount: _ranked.length.clamp(0, 20),
                             separatorBuilder: (_, __) =>
-                                const Divider(color: Color(0xFF1D2939)),
+                                Divider(color: colors.outlineVariant),
                             itemBuilder: (context, index) {
                               final item = _ranked[index];
                               final c = item.candidate;
@@ -603,8 +604,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                       ? Icons.portable_wifi_off
                                       : Icons.wifi_tethering,
                                   color: c.latencyMs == null
-                                      ? const Color(0xFF718096)
-                                      : const Color(0xFF55E6D0),
+                                      ? colors.onSurfaceVariant
+                                      : colors.primary,
                                 ),
                                 title: Text(c.name ?? c.host ?? 'Unknown endpoint',
                                     maxLines: 1,
@@ -613,8 +614,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                   '${c.protocol.name.toUpperCase()}  •  ${c.host}:${c.port}  •  ${c.sourceId}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      color: Color(0xFF718096), fontSize: 10),
+                                  style: TextStyle(
+                                      color: colors.onSurfaceVariant, fontSize: 10),
                                 ),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -625,8 +626,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                           : '${c.latencyMs!.toStringAsFixed(0)} ms',
                                       style: TextStyle(
                                         color: c.latencyMs == null
-                                            ? const Color(0xFF718096)
-                                            : const Color(0xFF55E6D0),
+                                            ? colors.onSurfaceVariant
+                                            : colors.primary,
                                         fontWeight: FontWeight.w700,
                                         fontSize: 11,
                                       ),
@@ -647,7 +648,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   const SizedBox(height: 8),
                   const Text(
                     'Safety note: Android results are TCP preflight only. Desktop candidates receive an HTTPS probe through Xray; the Connect action separately starts the native TUN and verifies the system exit IP. A successful probe alone is not a connected VPN.',
-                    style: TextStyle(color: Color(0xFF718096), fontSize: 10),
+                    style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
                   ),
                 ],
               ),
@@ -663,21 +664,23 @@ class _Pill extends StatelessWidget {
   const _Pill(this.label);
   final String label;
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: const Color(0xFF55E6D0).withValues(alpha: .08),
-          border: Border.all(
-              color: const Color(0xFF55E6D0).withValues(alpha: .3)),
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Text(label,
-            style: const TextStyle(
-                color: Color(0xFF55E6D0),
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1)),
-      );
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: primary.withValues(alpha: .08),
+        border: Border.all(color: primary.withValues(alpha: .3)),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Text(label,
+          style: TextStyle(
+              color: primary,
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1)),
+    );
+  }
 }
 
 class _Metric extends StatelessWidget {
@@ -685,29 +688,32 @@ class _Metric extends StatelessWidget {
   final String label;
   final String value;
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFF111827),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF253246)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF55E6D0))),
-            const SizedBox(height: 3),
-            Text(label,
-                style: const TextStyle(
-                    color: Color(0xFF91A0B5),
-                    fontSize: 9,
-                    letterSpacing: .8)),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(value,
+              style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  color: colors.primary)),
+          const SizedBox(height: 3),
+          Text(label,
+              style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 9,
+                  letterSpacing: .8)),
+        ],
+      ),
+    );
+  }
 }

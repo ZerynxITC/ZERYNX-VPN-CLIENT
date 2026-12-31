@@ -1,4 +1,6 @@
-# ZVC 1.1 preview platform capability matrix
+# ZVC 1.1 Android + Windows preview capability matrix
+
+The current release scope is **Android and Windows 10/11**. macOS and Linux are intentionally deferred; they are not built or packaged in this milestone.
 
 This matrix is intentionally evidence-based. A feature is not marked complete because a control or screen exists; it must have a working platform adapter and an automated or reproducible integration test.
 
@@ -16,12 +18,12 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 | Bounded endpoint TCP preflight | Implemented | Implemented | Implemented | Implemented |
 | Xray process bootstrap with pinned SHA-256 | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
 | Real HTTPS request through a local Xray proxy | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
-| OS-wide VPN/TUN connection | Implemented in code; WFP/DNS/route runtime validation pending | Implemented in code; DNS backup/restore and route validation pending | Implemented in code; systemd-resolved and TUN permission validation pending | Not implemented |
-| Smart Connect | Implemented in code; runtime validation pending | Same | Same | Preflight only; cannot start VPN |
+| OS-wide VPN/TUN connection | Implemented in code; Windows elevation, Wintun, WFP/DNS and route rollback validation pending | Deferred | Deferred | Native VpnService/TUN implemented in code; route/DNS/IPv6 leak and physical-device validation pending |
+| Smart Connect | Xray HTTPS probes and TUN connection implemented in code; runtime validation pending | Deferred | Deferred | Native Xray candidate probes and VpnService/TUN connection implemented in code; system-route exit verification pending |
 | Persistent profiles/subscriptions | Implemented; import/refresh/enable/delete; advanced groups and encrypted backup pending | Same | Same | Same |
 | Per-app routing / split tunnelling | Not implemented | Not implemented | Not implemented | Not implemented |
 
-The desktop tunnel path generates a current-schema Xray TUN configuration, validates it with `xray run -test`, launches the core and compares system-route egress with the selected proxy egress before reporting connected. The Smart Connect quality history is encrypted in platform secure storage and contains only hashed profile IDs and numeric test results; it does not store raw share URIs or credentials. This is implemented but is not production-verified until all platform builds, real-device route/DNS rollback tests, kill-switch/leak tests and sleep/network-handover tests pass. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel. WireGuard and MASQUE outbound generation exists, but live handshake verification remains pending.
+Windows currently requests administrator elevation for TUN and generates WFP DNS leak filters; real-machine Wintun, route/DNS rollback, IPv4/IPv6 leak, sleep/wake and network-handover validation remain release gates. Android has a native VpnService/TUN bridge, foreground notification and Xray core integration; Always-on/boot recovery and per-app routing are not implemented, and a running core is not proof of working system-wide traffic. Both platforms remain preview-quality until real-device route, DNS and leak tests pass. The Smart Connect quality history is encrypted in platform secure storage and contains only hashed profile IDs and numeric test results; it does not store raw share URIs or credentials. WireGuard and MASQUE outbound generation exists, but live handshake verification remains pending.
 
 ## Four-client parity release gates
 

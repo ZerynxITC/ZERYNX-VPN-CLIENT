@@ -48,7 +48,7 @@ class ZvcVpnService : VpnService() {
                 startForeground(42, buildNotification())
                 if (tunnelState == "starting") {
                     tunnelError = "A VPN startup is already in progress"
-                    stopSelf()
+                    updateNotification("Connection startup already in progress")
                     return START_NOT_STICKY
                 }
                 if (tunnelState == "connected") stopTunnel()
@@ -86,9 +86,10 @@ class ZvcVpnService : VpnService() {
             tunnelState = "connected"
             updateNotification("Connected • Xray TUN active")
         } catch (error: Throwable) {
-            tunnelError = error.message ?: error.javaClass.simpleName
-            tunnelState = "failed"
+            val failure = error.message ?: error.javaClass.simpleName
             stopTunnel()
+            tunnelError = failure
+            tunnelState = "failed"
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
@@ -148,7 +149,9 @@ class ZvcVpnService : VpnService() {
     }
 
     override fun onDestroy() {
-        if (tunnelState != "disconnected") stopTunnel()
+        if (tunnelState == "connected" || tunnelState == "starting" || tunnelState == "stopping") {
+            stopTunnel()
+        }
         super.onDestroy()
     }
 }

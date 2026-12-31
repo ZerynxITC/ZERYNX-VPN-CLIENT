@@ -82,13 +82,13 @@ Acceptance: migration, archive-bomb/path-traversal, cryptographic-vector, author
 
 Reference baseline: `patterniha/PattNG` (`my-releases`, release line 2.4.9-P88), GPL-3.0.
 
-- [ ] Native Android VpnService and TUN file-descriptor integration.
-- [ ] Foreground service, persistent notification, revoke/stop handling and deterministic teardown.
+- [x] Native Android VpnService and TUN file-descriptor integration (code implemented; device validation pending).
+- [x] Foreground service, persistent notification, revoke/stop handling and native Xray core lifecycle (code implemented; process-death validation pending).
 - [ ] Boot/reconnect, always-on VPN and process-death recovery.
 - [ ] Per-app allow/deny routing and split tunneling.
-- [ ] ABI-specific core packaging and runtime integrity verification.
+- [x] ABI-split APK packaging and pinned native core integrity verification in CI.
 - [ ] Quick Settings tile, app picker, QR scanner and safe background refresh.
-- [ ] IPv4/IPv6, DNS, MTU and network-handover validation.
+- [ ] IPv4/IPv6, DNS, MTU and network-handover validation on physical devices.
 
 Acceptance: supported Android API/ABI matrix, emulator and physical-device tests, permission-denial/process-death tests, leak tests and handover tests.
 
@@ -96,12 +96,14 @@ Acceptance: supported Android API/ABI matrix, emulator and physical-device tests
 
 Reference baseline: `patterniha/PattN` (`my-releases`, release line 8.0.7-P57), GPL-3.0.
 
-- [x] Xray configuration generation and desktop TUN session implementation.
-- [ ] Real-device verification of Windows WFP/Wintun, macOS Network Extension and Linux TUN/Polkit/systemd lifecycle.
+- [x] Xray configuration generation and Windows desktop TUN session implementation (Windows elevation/Wintun/WFP runtime validation pending).
+- [ ] Real-machine verification of Windows Wintun, WFP, DNS/route rollback, sleep/wake and network handover.
 - [ ] Xray and sing-box core adapters with verified upgrades and rollback.
 - [ ] System tray, single-instance behavior, startup/reconnect and clean uninstall.
-- [ ] Per-platform installers, signing/notarization and upgrade rollback.
+- [ ] Windows installer and portable package; production code signing and upgrade rollback remain pending.
 - [ ] Routing rules, DNS policy and split tunneling where supported.
+
+macOS and Linux are deferred from the current Android + Windows release milestone.
 
 Acceptance: OS-version matrix, elevated/non-elevated tests, route/DNS rollback, sleep/wake, network handover, uninstall cleanup and signed-package validation.
 
@@ -120,12 +122,13 @@ Acceptance: protocol fixture suite, core config validation, live handshake tests
 
 ## Delivery order
 
-1. Source discovery and feed integrity.
-2. Profile/subscription parity, protected configs and encrypted archive.
-3. Desktop lifecycle and real-device validation.
-4. Android VpnService/TUN and per-app routing.
-5. Aether, AmneziaWG, Psiphon/Tor and advanced core capabilities.
+1. Complete and validate the Windows 10/11 tunnel lifecycle, elevation, Wintun, WFP leak protection and rollback.
+2. Complete and validate Android VpnService/TUN lifecycle, IPv4/IPv6, DNS and network handover.
+3. Harden source discovery, subscription/profile workflows and secure import/export.
+4. Add missing Android recovery and per-app routing; add Windows tray, recovery and split-routing capabilities.
+5. Implement Aether, AmneziaWG, Psiphon/Tor and advanced core capabilities where supported.
 6. Release hardening, signing, upgrade/rollback and security review.
+7. Revisit macOS and Linux as a separate milestone.
 
 ## Status definitions
 

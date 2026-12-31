@@ -141,7 +141,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               children: [
                 TextFormField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: zvcText(dialogContext, 'Collection name')),
+                  decoration: InputDecoration(labelText: zvcText(dialogContext, 'Collection name')),
                   validator: (value) =>
                       (value == null || value.trim().isEmpty) ? 'Name is required' : null,
                 ),
@@ -379,9 +379,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     ),
                   Expanded(
                     child: _entries.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Padding(
-                              padding: EdgeInsets.all(32),
+                              padding: const EdgeInsets.all(32),
                               child: Text(
                                 zvcText(context, 'No collections yet. Import share links, a subscription text, or a standard WireGuard configuration.'),
                                 textAlign: TextAlign.center,

@@ -62,7 +62,7 @@ jobs:
           s = p.read_text()
           dependency = 'implementation(files("libs/libv2ray.aar"))'
           if dependency not in s:
-              s += '\\ndependencies {\\n    ' + dependency + '\\n}\\n'
+              s += '\ndependencies {\n    ' + dependency + '\n}\n'
           min_sdk = "minSdk = flutter.minSdkVersion"
           if min_sdk in s:
               s = s.replace(min_sdk, "minSdk = 29", 1)
