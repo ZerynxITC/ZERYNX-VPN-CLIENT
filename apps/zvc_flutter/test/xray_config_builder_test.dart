@@ -24,6 +24,29 @@ void main() {
     expect(config['inbounds'], isNotEmpty);
   });
 
+  test('applies TCP fragmentation and UDP noise final masks', () {
+    final fragment = Uri.encodeComponent(jsonEncode({
+      'packets': 'tlshello',
+      'lengths': ['10-20'],
+      'delays': ['10-20'],
+    }));
+    final noise = Uri.encodeComponent(jsonEncode({
+      'type': 'rand',
+      'packet': '10-20',
+      'delay': '5-10',
+    }));
+    final config = builder.build(
+      'vless://00000000-0000-0000-0000-000000000001@mask.example:443'
+      '?security=tls&sni=mask.example&fragment=$fragment&noise=$noise',
+      localPort: 10821,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    final stream = outbound['streamSettings'] as Map;
+    final masks = stream['finalmask'] as Map;
+    expect(((masks['tcp'] as List).first as Map)['type'], 'fragment');
+    expect(((masks['udp'] as List).first as Map)['type'], 'noise');
+  });
+
   test('configures Encrypted Client Hello from share-link metadata', () {
     const ech = 'AAECAwQFBgcICQ==';
     final config = builder.build(
