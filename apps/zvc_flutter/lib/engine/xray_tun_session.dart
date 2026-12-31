@@ -118,7 +118,9 @@ class XrayTunSession {
         await _deleteConfig();
         if (state != XrayTunnelState.stopping) {
           state = XrayTunnelState.failed;
-          lastError = 'Xray TUN process exited (code $code). Check administrator/TUN permissions.';
+          final restoreWarning = lastError;
+          lastError = 'Xray TUN process exited (code $code). Check administrator/TUN permissions.'
+              '${restoreWarning == null ? '' : ' $restoreWarning'}';
         } else {
           state = XrayTunnelState.disconnected;
         }
@@ -356,10 +358,12 @@ class XrayTunSession {
         failed = true;
       }
     }
-    _originalMacDns = null;
-    try {
-      if (await backup.exists()) await backup.delete();
-    } catch (_) {}
+    _originalMacDns = failed ? original : null;
+    if (!failed) {
+      try {
+        if (await backup.exists()) await backup.delete();
+      } catch (_) {}
+    }
     await Process.run('dscacheutil', ['-flushcache']);
     await Process.run('killall', ['-HUP', 'mDNSResponder']);
     if (failed) {
