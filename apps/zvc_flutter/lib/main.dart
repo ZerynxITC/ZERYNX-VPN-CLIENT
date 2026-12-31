@@ -17,6 +17,7 @@ import 'engine/xray_config_builder.dart';
 import 'engine/xray_tun_session.dart';
 import 'subscriptions/subscription_page.dart';
 import 'subscriptions/subscription_repository.dart';
+import 'updates/update_status_banner.dart';
 
 const _androidVpnChannel = MethodChannel('com.zerynx.zvc/vpn');
 
@@ -491,6 +492,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       icon: const Icon(Icons.inventory_2_outlined),
                     ),
                   ]),
+                  const UpdateStatusBanner(),
                   const SizedBox(height: 34),
                   Text(zvcText(context, 'FIND YOUR BEST ROUTE.'),
                       style: TextStyle(
