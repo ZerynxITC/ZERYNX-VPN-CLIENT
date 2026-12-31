@@ -55,7 +55,15 @@ class _DashboardPageState extends State<DashboardPage> {
   void initState() {
     super.initState();
     _tunSession = XrayTunSession();
-    unawaited(_tunSession!.recoverPreviousSystemDns());
+    unawaited(_recoverPreviousDns());
+  }
+
+  Future<void> _recoverPreviousDns() async {
+    final session = _tunSession!;
+    await session.recoverPreviousSystemDns();
+    if (mounted && session.lastError != null) {
+      setState(() => _status = 'Recovery warning: ${session.lastError}');
+    }
   }
 
   Future<void> _smartConnect() async {
@@ -108,7 +116,11 @@ class _DashboardPageState extends State<DashboardPage> {
     });
     try {
       await session.disconnect();
-      if (mounted) setState(() => _status = 'VPN tunnel disconnected.');
+      if (mounted) {
+        setState(() => _status = session.lastError == null
+            ? 'VPN tunnel disconnected.'
+            : 'VPN disconnected • ${session.lastError}');
+      }
     } catch (error) {
       if (mounted) setState(() => _status = 'Disconnect failed: ${error.runtimeType}');
     } finally {
