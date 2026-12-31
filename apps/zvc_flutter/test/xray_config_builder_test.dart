@@ -193,7 +193,7 @@ void main() {
 
   test('builds Hysteria2 with transport auth and Salamander obfuscation', () {
     final config = builder.build(
-      'hysteria2://secret@hy2.example:443?sni=hy2.example&obfs=salamander&obfs-password=mask-secret',
+      'hysteria2://secret@hy2.example:443?sni=hy2.example&obfs=salamander&obfs-password=mask-secret&upmbps=50&downmbps=100&hop_ports=20000-30000&hop_interval=10',
       localPort: 10827,
     );
     final outbound = (config['outbounds'] as List).first as Map;
@@ -204,8 +204,13 @@ void main() {
     final stream = outbound['streamSettings'] as Map;
     expect(stream['method'], 'hysteria');
     expect((stream['hysteriaSettings'] as Map)['auth'], 'secret');
-    expect((((stream['finalmask'] as Map)['udp'] as List).first as Map)['type'],
-        'salamander');
+    final finalMask = stream['finalmask'] as Map;
+    expect((((finalMask['udp'] as List).first as Map)['type']), 'salamander');
+    final quic = finalMask['quicParams'] as Map;
+    expect(quic['brutalUp'], '50 mbps');
+    expect(quic['brutalDown'], '100 mbps');
+    expect((quic['udpHop'] as Map)['ports'], '20000-30000');
+    expect((quic['udpHop'] as Map)['interval'], 10);
   });
 
   test('builds MASQUE CONNECT-IP outbound with TLS and HTTP/3', () {
