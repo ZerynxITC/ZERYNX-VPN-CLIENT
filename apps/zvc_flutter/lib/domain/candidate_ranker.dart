@@ -39,7 +39,7 @@ class CandidateRanker {
     final perProtocol = <String, int>{};
     for (final item in ranked) {
       final c = item.candidate;
-      final endpoint =
+      final endpoint = c.protocol.name + '|' +
           (c.host?.toLowerCase() ?? '') + ':' + (c.port ?? 0).toString();
       if (endpoint == ':0' || !seenEndpoints.add(endpoint)) continue;
       final protocol = c.protocol.name;
