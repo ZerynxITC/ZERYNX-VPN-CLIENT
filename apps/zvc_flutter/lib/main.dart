@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'benchmark/tcp_probe.dart';
+import 'domain/candidate_ranker.dart';
+import 'domain/config_candidate.dart';
+import 'sources/source_manager.dart';
 
 void main() => runApp(const ZvcApp());
 
 class ZvcApp extends StatelessWidget {
   const ZvcApp({super.key});
+
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'ZERYNX VPN CLIENT',
@@ -22,117 +29,266 @@ class ZvcApp extends StatelessWidget {
       );
 }
 
-class DashboardPage extends StatelessWidget {
+class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF55E6D0), Color(0xFF8277FF)],
-                          ),
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  bool _busy = false;
+  String _status = 'Ready to discover public sources';
+  int _sourcesOk = 0;
+  int _sourcesFailed = 0;
+  int _discovered = 0;
+  int _tested = 0;
+  List<RankedCandidate> _ranked = const [];
+
+  Future<void> _discoverAndPreflight() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _status = 'Collecting public feeds on this network…';
+      _ranked = const [];
+      _tested = 0;
+    });
+
+    final manager = SourceManager();
+    try {
+      final result = await manager.collect();
+      if (!mounted) return;
+      setState(() {
+        _sourcesOk = result.sourcesSucceeded;
+        _sourcesFailed = result.sourcesFailed;
+        _discovered = result.candidates.length;
+        _status = 'Checking endpoint reachability from this network…';
+      });
+
+      final candidates = result.candidates
+          .where((c) => c.host != null && c.port != null)
+          .take(300)
+          .toList(growable: false);
+      final queue = List<ConfigCandidate>.from(candidates);
+      final measured = <ConfigCandidate>[];
+      final probe = TcpReachabilityProbe();
+
+      Future<void> worker() async {
+        while (queue.isNotEmpty) {
+          final candidate = queue.removeAt(0);
+          final result = await probe.test(candidate.host!, candidate.port!);
+          measured.add(ConfigCandidate(
+            id: candidate.id,
+            protocol: candidate.protocol,
+            sourceId: candidate.sourceId,
+            rawUri: candidate.rawUri,
+            host: candidate.host,
+            port: candidate.port,
+            name: candidate.name,
+            countryCode: candidate.countryCode,
+            latencyMs: result.latencyMs,
+            successRate: result.reachable ? 1 : 0,
+            stability: result.reachable ? 0.5 : 0,
+            lastTestedAt: DateTime.now(),
+          ));
+          if (mounted) {
+            setState(() {
+              _tested = measured.length;
+              _status = 'Endpoint checks: ${measured.length}/${candidates.length}';
+            });
+          }
+        }
+      }
+
+      await Future.wait(List.generate(10, (_) => worker()));
+      final ranked = const CandidateRanker().rank(measured);
+      if (!mounted) return;
+      setState(() {
+        _ranked = ranked;
+        _status = 'Discovery complete — protocol validation is not enabled yet';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _status = 'Discovery failed: $error');
+    } finally {
+      manager.close();
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width > 780;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1180),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF55E6D0), Color(0xFF8277FF)],
                         ),
-                        child: const Icon(Icons.bolt_rounded,
-                            color: Color(0xFF071016), size: 28),
                       ),
-                      const SizedBox(width: 14),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('ZERYNX',
-                              style: TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 2.5)),
-                          Text('VPN CLIENT  /  ZVC',
-                              style: TextStyle(
-                                  fontSize: 10,
-                                  color: Color(0xFF91A0B5),
-                                  letterSpacing: 2)),
-                        ],
-                      ),
-                      const Spacer(),
-                      const _Pill('FOUNDATION PREVIEW'),
-                    ]),
-                    const SizedBox(height: 54),
-                    const Text('YOUR NETWORK.',
-                        style: TextStyle(
-                            fontSize: 38,
-                            height: 1.05,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.2)),
-                    const Text('UNDER YOUR CONTROL.',
-                        style: TextStyle(
-                            fontSize: 38,
-                            height: 1.05,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF55E6D0),
-                            letterSpacing: 1.2)),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'A smarter way to evaluate connection candidates on your current network.',
-                      style: TextStyle(color: Color(0xFF91A0B5), fontSize: 14),
+                      child: const Icon(Icons.bolt_rounded,
+                          color: Color(0xFF071016), size: 28),
                     ),
-                    const SizedBox(height: 34),
+                    const SizedBox(width: 14),
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('ZERYNX',
+                            style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2.5)),
+                        Text('VPN CLIENT  /  ZVC',
+                            style: TextStyle(
+                                fontSize: 10,
+                                color: Color(0xFF91A0B5),
+                                letterSpacing: 2)),
+                      ],
+                    ),
+                    const Spacer(),
+                    const _Pill('NETWORK DISCOVERY'),
+                  ]),
+                  const SizedBox(height: 34),
+                  const Text('FIND YOUR BEST ROUTE.',
+                      style: TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.0)),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Collect community feeds, deduplicate candidates and check endpoint reachability on your current network.',
+                    style: TextStyle(color: Color(0xFF91A0B5), fontSize: 13),
+                  ),
+                  const SizedBox(height: 22),
+                  Row(children: [
                     Expanded(
-                      child: LayoutBuilder(builder: (context, constraints) {
-                        final wide = constraints.maxWidth > 720;
-                        final items = const [
-                          _Feature(Icons.travel_explore, 'SOURCE INTELLIGENCE',
-                              'Curated public feeds and your own trusted sources.',
-                              'IN DEVELOPMENT'),
-                          _Feature(Icons.speed, 'LIVE BENCHMARK',
-                              'Measure handshake, throughput, packet loss and stability.',
-                              'IN DEVELOPMENT'),
-                          _Feature(Icons.auto_awesome, 'SMART SELECTOR',
-                              'Rank candidates for this network, not a generic global list.',
-                              'RANKING CORE STARTED'),
-                        ];
-                        return GridView.count(
-                          crossAxisCount: wide ? 3 : 1,
-                          crossAxisSpacing: 14,
-                          mainAxisSpacing: 14,
-                          childAspectRatio: wide ? 1.1 : 2.4,
-                          children: items,
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 18),
-                    const Row(children: [
-                      Icon(Icons.shield_outlined,
-                          size: 16, color: Color(0xFF55E6D0)),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Preview build — no VPN tunnel is active in this version.',
-                          style: TextStyle(
-                              color: Color(0xFF91A0B5), fontSize: 12),
+                      child: FilledButton.icon(
+                        onPressed: _busy ? null : _discoverAndPreflight,
+                        icon: _busy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.radar_rounded),
+                        label: Text(_busy ? 'SCANNING SOURCES…' : 'DISCOVER & TEST'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF55E6D0),
+                          foregroundColor: const Color(0xFF071016),
+                          padding: const EdgeInsets.symmetric(vertical: 17),
                         ),
                       ),
-                      Text('ZVC 0.1.0',
-                          style: TextStyle(
-                              color: Color(0xFF66758B), fontSize: 11)),
-                    ]),
+                    ),
+                  ]),
+                  const SizedBox(height: 14),
+                  Text(_status,
+                      style: const TextStyle(
+                          color: Color(0xFF55E6D0), fontSize: 12)),
+                  if (_busy) ...[
+                    const SizedBox(height: 10),
+                    const LinearProgressIndicator(minHeight: 3),
                   ],
-                ),
+                  const SizedBox(height: 18),
+                  GridView.count(
+                    shrinkWrap: true,
+                    crossAxisCount: wide ? 4 : 2,
+                    childAspectRatio: wide ? 2.5 : 2.2,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      _Metric('SOURCES OK', '$_sourcesOk'),
+                      _Metric('SOURCES FAILED', '$_sourcesFailed'),
+                      _Metric('CONFIGS FOUND', '$_discovered'),
+                      _Metric('ENDPOINTS CHECKED', '$_tested'),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Row(children: [
+                    Text('BEST REACHABLE CANDIDATES',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.1,
+                            fontSize: 12)),
+                    Spacer(),
+                    _Pill('TCP PREFLIGHT ONLY'),
+                  ]),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: _ranked.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'No results yet. Start discovery to scan public feeds.',
+                              style: TextStyle(color: Color(0xFF718096)),
+                              textAlign: TextAlign.center,
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: _ranked.length.clamp(0, 60),
+                            separatorBuilder: (_, __) =>
+                                const Divider(color: Color(0xFF1D2939)),
+                            itemBuilder: (context, index) {
+                              final item = _ranked[index];
+                              final c = item.candidate;
+                              return ListTile(
+                                dense: true,
+                                leading: Icon(
+                                  c.latencyMs == null
+                                      ? Icons.portable_wifi_off
+                                      : Icons.wifi_tethering,
+                                  color: c.latencyMs == null
+                                      ? const Color(0xFF718096)
+                                      : const Color(0xFF55E6D0),
+                                ),
+                                title: Text(c.name ?? c.host ?? 'Unknown endpoint',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                                subtitle: Text(
+                                  '${c.protocol.name.toUpperCase()}  •  ${c.host}:${c.port}  •  ${c.sourceId}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      color: Color(0xFF718096), fontSize: 10),
+                                ),
+                                trailing: Text(
+                                  c.latencyMs == null
+                                      ? 'OFFLINE'
+                                      : '${c.latencyMs!.toStringAsFixed(0)} ms',
+                                  style: TextStyle(
+                                    color: c.latencyMs == null
+                                        ? const Color(0xFF718096)
+                                        : const Color(0xFF55E6D0),
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Safety note: TCP reachability is only a preflight check. It does not verify a VPN handshake, tunnel, privacy or usable internet through the proxy. No VPN connection is started in this build.',
+                    style: TextStyle(color: Color(0xFF718096), fontSize: 10),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _Pill extends StatelessWidget {
@@ -140,7 +296,7 @@ class _Pill extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: const Color(0xFF55E6D0).withValues(alpha: .08),
           border: Border.all(
@@ -152,43 +308,38 @@ class _Pill extends StatelessWidget {
                 color: Color(0xFF55E6D0),
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.2)),
+                letterSpacing: 1)),
       );
 }
 
-class _Feature extends StatelessWidget {
-  const _Feature(this.icon, this.title, this.description, this.status);
-  final IconData icon;
-  final String title;
-  final String description;
-  final String status;
+class _Metric extends StatelessWidget {
+  const _Metric(this.label, this.value);
+  final String label;
+  final String value;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: const Color(0xFF111827),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF253246)),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: const Color(0xFF55E6D0), size: 26),
-          const Spacer(),
-          Text(title,
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1)),
-          const SizedBox(height: 8),
-          Text(description,
-              style: const TextStyle(
-                  color: Color(0xFF91A0B5), fontSize: 12, height: 1.4)),
-          const SizedBox(height: 14),
-          Text(status,
-              style: const TextStyle(
-                  color: Color(0xFF8A7CFF),
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1)),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(value,
+                style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF55E6D0))),
+            const SizedBox(height: 3),
+            Text(label,
+                style: const TextStyle(
+                    color: Color(0xFF91A0B5),
+                    fontSize: 9,
+                    letterSpacing: .8)),
+          ],
+        ),
       );
 }
