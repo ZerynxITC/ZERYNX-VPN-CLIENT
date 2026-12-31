@@ -91,6 +91,12 @@ class XrayTunSession {
         flush: true,
       );
       _configFile = file;
+      if (!Platform.isWindows) {
+        final chmod = await Process.run('chmod', ['600', file.path]);
+        if (chmod.exitCode != 0) {
+          throw ProcessException('chmod', ['600', file.path], 'secure config permissions failed');
+        }
+      }
       final validation = await Process.run(
         executable,
         ['run', '-test', '-c', file.path],
@@ -98,12 +104,6 @@ class XrayTunSession {
       );
       if (validation.exitCode != 0) {
         throw const FormatException('Xray rejected the generated TUN configuration');
-      }
-      if (!Platform.isWindows) {
-        final chmod = await Process.run('chmod', ['600', file.path]);
-        if (chmod.exitCode != 0) {
-          throw ProcessException('chmod', ['600', file.path], 'secure config permissions failed');
-        }
       }
 
       final process = await Process.start(
