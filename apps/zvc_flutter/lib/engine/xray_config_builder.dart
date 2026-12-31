@@ -348,7 +348,7 @@ class XrayConfigBuilder {
         'mtu': mtu,
         if (reserved != null) 'reserved': reserved,
         'remoteDNS': dns.isEmpty ? ['1.1.1.1', '1.0.0.1'] : dns,
-        'noKernelTun': q['noKernelTun'] != 'false',
+        'noKernelTun': true,
       },
     };
   }
