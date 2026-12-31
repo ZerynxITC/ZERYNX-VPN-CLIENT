@@ -173,7 +173,7 @@ void main() {
     final settings = ((config['outbounds'] as List).first as Map)['settings'] as Map;
     expect(settings['mtu'], 1380);
     expect(settings['reserved'], [1, 2, 3]);
-    expect(settings['address'], ['10.0.0.2']);
+    expect(settings['address'], ['10.0.0.2/32']);
     expect(settings['remoteDNS'], ['1.1.1.1']);
     final peer = (settings['peers'] as List).first as Map;
     expect(peer['preSharedKey'], 'peer-psk');
