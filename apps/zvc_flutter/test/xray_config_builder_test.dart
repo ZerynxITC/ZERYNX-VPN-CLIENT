@@ -79,6 +79,24 @@ void main() {
     expect((httpServer['users'] as List).first['pass'], 'proxy-pass');
   });
 
+  test('builds WireGuard peer settings with route, DNS and keepalive', () {
+    final config = builder.build(
+      'wireguard://private-key@wg.example:51820'
+      '?publickey=server-public&address=10.7.0.2%2F32'
+      '&allowedips=0.0.0.0%2F0%2C%3A%3A%2F0&keepalive=25',
+      localPort: 10815,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    expect(outbound['protocol'], 'wireguard');
+    final settings = outbound['settings'] as Map;
+    expect(settings['secretKey'], 'private-key');
+    expect(settings['address'], ['10.7.0.2/32']);
+    final peer = (settings['peers'] as List).first as Map;
+    expect(peer['publicKey'], 'server-public');
+    expect(peer['keepAlive'], 25);
+    expect(peer['allowedIPs'], ['0.0.0.0/0', '::/0']);
+  });
+
   test('rejects protocols without an implemented outbound adapter', () {
     expect(
       () => builder.build('tuic://secret@node.example:443', localPort: 10812),
