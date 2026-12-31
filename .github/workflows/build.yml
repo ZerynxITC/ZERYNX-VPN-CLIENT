@@ -7,7 +7,7 @@ on:
   pull_request:
 concurrency:
   group: zvc-android-windows-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: write
