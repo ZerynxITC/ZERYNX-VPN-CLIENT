@@ -67,5 +67,4 @@ const publicSources = <SourceDefinition>[
 
   // Community/developer channel; retained as a discovery source only if it posts share links.
   SourceDefinition('telegram-patt-channel', 'https://t.me/s/patt_channel_x'),
-  SourceDefinition('telegram-aras-updates', 'https://t.me/s/imArasTey'),
 ];
