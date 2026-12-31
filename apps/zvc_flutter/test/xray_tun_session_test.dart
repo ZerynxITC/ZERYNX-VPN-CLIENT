@@ -5,7 +5,7 @@ import 'package:zvc/engine/xray_tun_session.dart';
 void main() {
   test('refuses to treat a TCP-only HTTP proxy as a full-device VPN', () async {
     final session = XrayTunSession();
-    final candidate = ConfigCandidate(
+    const candidate = ConfigCandidate(
       id: 'http-profile',
       protocol: CandidateProtocol.http,
       sourceId: 'test',
