@@ -13,6 +13,8 @@ ConfigCandidate candidate(
   double loss = 0,
   double success = 1,
   double stability = .95,
+  String? exitIp,
+  String? countryCode,
 }) =>
     ConfigCandidate(
       id: id,
@@ -21,6 +23,8 @@ ConfigCandidate candidate(
       rawUri: 'vless://$id@$host:$port',
       host: host,
       port: port,
+      exitIp: exitIp,
+      countryCode: countryCode,
       latencyMs: latency,
       downloadMbps: speed,
       packetLossPercent: loss,
@@ -58,9 +62,10 @@ void main() {
 
   test('best shortlist removes duplicate endpoints and caps each protocol', () {
     final candidates = <ConfigCandidate>[
-      candidate('one', host: 'one.example'),
-      candidate('duplicate', host: 'one.example'),
-      candidate('two', host: 'two.example'),
+      candidate('one', host: 'one.example', exitIp: '203.0.113.10', countryCode: 'DE'),
+      candidate('duplicate', host: 'one.example', exitIp: '203.0.113.10', countryCode: 'DE'),
+      candidate('two', host: 'two.example', exitIp: '203.0.113.20', countryCode: 'DE'),
+      candidate('three', host: 'three.example', exitIp: '203.0.114.10', countryCode: 'NL'),
       candidate('tcp', host: 'tcp.example', verified: false),
     ];
     final best = ranker.bestVerified(
@@ -70,7 +75,7 @@ void main() {
     );
     expect(best.map((item) => item.candidate.id), contains('one'));
     expect(best.map((item) => item.candidate.id), contains('two'));
-    expect(best, hasLength(2));
+    expect(best, hasLength(3));
     expect(best.any((item) => item.candidate.id == 'duplicate'), isFalse);
     expect(best.any((item) => item.candidate.id == 'tcp'), isFalse);
   });
