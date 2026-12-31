@@ -35,4 +35,32 @@ class ConfigCandidate {
   final double? stability;
   final DateTime? lastTestedAt;
   final bool? protocolVerified;
+
+  ConfigCandidate copyWith({
+    String? rawUri,
+    double? latencyMs,
+    double? downloadMbps,
+    double? packetLossPercent,
+    double? successRate,
+    double? stability,
+    DateTime? lastTestedAt,
+    bool? protocolVerified,
+  }) =>
+      ConfigCandidate(
+        id: id,
+        protocol: protocol,
+        sourceId: sourceId,
+        rawUri: rawUri ?? this.rawUri,
+        host: host,
+        port: port,
+        name: name,
+        countryCode: countryCode,
+        latencyMs: latencyMs ?? this.latencyMs,
+        downloadMbps: downloadMbps ?? this.downloadMbps,
+        packetLossPercent: packetLossPercent ?? this.packetLossPercent,
+        successRate: successRate ?? this.successRate,
+        stability: stability ?? this.stability,
+        lastTestedAt: lastTestedAt ?? this.lastTestedAt,
+        protocolVerified: protocolVerified ?? this.protocolVerified,
+      );
 }
