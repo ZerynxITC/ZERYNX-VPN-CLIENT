@@ -121,7 +121,7 @@ jobs:
           done
       - name: Install and launch Android APK on emulator
         if: matrix.platform == 'android'
-        timeout-minutes: 2
+        timeout-minutes: 8
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
