@@ -4,7 +4,6 @@ concurrency:
   group: 'zvc-build-${{ github.ref }}'
   cancel-in-progress: true
 
-
 on:
   push:
     branches: [main]
@@ -43,10 +42,15 @@ jobs:
       - name: Generate native platform runners
         working-directory: apps/zvc_flutter
         run: flutter create --platforms=windows,macos,linux,android .
-      - name: Remove generated Flutter counter test
+      - name: Remove generated Flutter counter test (Unix)
+        if: runner.os != 'Windows'
         working-directory: apps/zvc_flutter
-        run: |
-          rm -f test/widget_test.dart
+        run: rm -f test/widget_test.dart
+      - name: Remove generated Flutter counter test (Windows)
+        if: runner.os == 'Windows'
+        working-directory: apps/zvc_flutter
+        shell: pwsh
+        run: Remove-Item -Force test/widget_test.dart -ErrorAction SilentlyContinue
       - name: Install dependencies
         working-directory: apps/zvc_flutter
         run: flutter pub get
