@@ -26,6 +26,8 @@ const publicSources = <SourceDefinition>[
   SourceDefinition('igareck-black', 'https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt'),
   SourceDefinition('ermaozi', 'https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt'),
   SourceDefinition('patterniha', 'https://raw.githubusercontent.com/patterniha/Free-Configs/main/configs.txt'),
+  // Derafsh's maintained public subscription feed; candidates are still re-tested locally.
+  SourceDefinition('derafsh-public-feed', 'https://cdn.jsdelivr.net/gh/Mehinator/Derafsh@main/derafsh_sub.txt'),
   SourceDefinition('mahdibland', 'https://raw.githubusercontent.com/mahdibland/V2RayAggregator/master/sub/sub_merge.txt'),
   SourceDefinition('zikko', 'https://raw.githubusercontent.com/Z-ikko/ZikkO-Vpn-configs/main/sub/all.txt'),
   SourceDefinition('telegram-daily', 'https://t.me/s/Daily_Configs'),
