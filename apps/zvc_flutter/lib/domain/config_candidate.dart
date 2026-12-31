@@ -16,7 +16,7 @@ class ConfigCandidate {
     this.successRate,
     this.stability,
     this.lastTestedAt,
-    this.tunnelVerified,
+    this.protocolVerified,
   });
 
   final String id;
@@ -34,5 +34,5 @@ class ConfigCandidate {
   final double? successRate;
   final double? stability;
   final DateTime? lastTestedAt;
-  final bool? tunnelVerified;
+  final bool? protocolVerified;
 }
