@@ -114,7 +114,7 @@ class XrayBenchmarkEngine {
     for (final entry in archive.files) {
       if (!entry.isFile) continue;
       final name = entry.name.split('/').last;
-      if (!{'xray', 'xray.exe', 'geoip.dat', 'geosite.dat', 'LICENSE'}.contains(name)) {
+      if (!{'xray', 'xray.exe', 'geoip.dat', 'geosite.dat', 'LICENSE', 'wintun.dll'}.contains(name)) {
         continue;
       }
       final outputName = name == 'xray' || name == 'xray.exe'
@@ -125,6 +125,9 @@ class XrayBenchmarkEngine {
       if (output.path == executable.path) executableWritten = true;
     }
     if (!executableWritten) throw const FormatException('Xray executable missing from verified archive');
+    if (Platform.isWindows && !await File('${directory.path}/wintun.dll').exists()) {
+      throw const FormatException('wintun.dll missing from verified Xray archive; Windows TUN cannot start');
+    }
     if (!Platform.isWindows) {
       final chmod = await Process.run('chmod', ['700', executable.path]);
       if (chmod.exitCode != 0) throw ProcessException('chmod', ['700', executable.path], 'chmod failed');
