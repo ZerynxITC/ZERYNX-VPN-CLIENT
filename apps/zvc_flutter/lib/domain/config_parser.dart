@@ -14,14 +14,84 @@ class ConfigParser {
 
   List<ConfigCandidate> parseText(String text, {required String sourceId}) {
     final normalized = _decodeSubscription(text);
-    final matches = _uriPattern.allMatches(normalized);
     final seen = <String>{};
     final result = <ConfigCandidate>[];
+    for (final candidate in _parseWireGuardText(normalized, sourceId)) {
+      if (seen.add(candidate.id)) result.add(candidate);
+    }
+    final matches = _uriPattern.allMatches(normalized);
     for (final match in matches) {
       var raw = match.group(0)!.trim().replaceAll(RegExp(r'[),;]+$'), '');
       final candidate = parseUri(raw, sourceId: sourceId);
       if (candidate == null || !seen.add(candidate.id)) continue;
       result.add(candidate);
+    }
+    return result;
+  }
+
+  List<ConfigCandidate> _parseWireGuardText(String text, String sourceId) {
+    if (!RegExp(r'^\s*\[Interface\]', caseSensitive: false, multiLine: true)
+        .hasMatch(text)) {
+      return const [];
+    }
+    final sections = RegExp(
+      r'^\s*\[(Interface|Peer)\]\s*\n([\s\S]*?)(?=^\s*\[(?:Interface|Peer)\]|\s*\z)',
+      caseSensitive: false,
+      multiLine: true,
+    ).allMatches(text);
+    Map<String, String> fields(String body) {
+      final values = <String, String>{};
+      for (final line in body.split(RegExp(r'\r?\n'))) {
+        final cleaned = line.split('#').first.split(';').first.trim();
+        final separator = cleaned.indexOf('=');
+        if (separator < 1) continue;
+        values[cleaned.substring(0, separator).trim().toLowerCase()] =
+            cleaned.substring(separator + 1).trim();
+      }
+      return values;
+    }
+
+    Map<String, String>? interface;
+    final peers = <Map<String, String>>[];
+    for (final section in sections) {
+      final kind = section.group(1)!.toLowerCase();
+      final values = fields(section.group(2) ?? '');
+      if (kind == 'interface') {
+        interface ??= values;
+      } else {
+        peers.add(values);
+      }
+    }
+    final privateKey = interface?['privatekey'];
+    if (privateKey == null || privateKey.isEmpty) return const [];
+    final result = <ConfigCandidate>[];
+    for (final peer in peers) {
+      final endpointValue = peer['endpoint'];
+      final publicKey = peer['publickey'];
+      if (endpointValue == null || publicKey == null) continue;
+      try {
+        final endpoint = Uri.parse('wireguard://endpoint@$endpointValue');
+        if (endpoint.host.isEmpty || endpoint.port < 1 || endpoint.port > 65535) continue;
+        final query = <String, String>{
+          'publickey': publicKey,
+          if ((interface['address'] ?? '').isNotEmpty)
+            'address': interface['address']!,
+          if ((peer['allowedips'] ?? '').isNotEmpty)
+            'allowedips': peer['allowedips']!,
+          if ((peer['presharedkey'] ?? '').isNotEmpty)
+            'presharedkey': peer['presharedkey']!,
+          if ((peer['persistentkeepalive'] ?? '').isNotEmpty)
+            'keepalive': peer['persistentkeepalive']!,
+          if ((interface['dns'] ?? '').isNotEmpty) 'dns': interface['dns']!,
+        };
+        final queryString = Uri(queryParameters: query).query;
+        final raw = 'wireguard://${Uri.encodeComponent(privateKey)}@'
+            '${endpoint.authority}?$queryString';
+        final candidate = parseUri(raw, sourceId: sourceId);
+        if (candidate != null) result.add(candidate);
+      } catch (_) {
+        continue;
+      }
     }
     return result;
   }
