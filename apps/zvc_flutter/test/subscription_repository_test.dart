@@ -39,6 +39,15 @@ void main() {
     );
   });
 
+  test('HTTPS downloader rejects cleartext URLs before network access', () async {
+    final downloader = HttpsSubscriptionDownloader();
+    addTearDown(downloader.close);
+    await expectLater(
+      downloader.download(Uri.parse('http://127.0.0.1:8080/sub')),
+      throwsFormatException,
+    );
+  });
+
   test('imports profile text into encrypted storage and reloads it', () async {
     const text = 'vless://00000000-0000-0000-0000-000000000001@edge.example:443#DE-Berlin';
     final entry = await repository.importText(name: 'Personal', text: text);
