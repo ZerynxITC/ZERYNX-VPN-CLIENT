@@ -4,10 +4,12 @@
 
 - Expanded source discovery with Derafsh's periodically tested aggregate feed.
 - Added public Telegram preview sources tracked by Derafsh, including its built-in and community-accepted channel set, plus PattNG's public channel.
+- Added 16 additional live-checked collector feeds from IdolVPN, 3inker, Telegram-V2ray-Configs-Collector, V2Hive and Config-Collector, including protocol-specific, mixed, regional, WireGuard and Iran-focused outputs.
 - Added dynamic discovery of newly accepted Derafsh Telegram channels from its public moderation manifest; rejected and pending submissions are excluded.
+- Fixed the Derafsh channel-manifest handle-validation expression.
 - Added HTML entity decoding so Telegram preview posts with escaped query parameters are parsed correctly.
 - Added parser tests for Telegram HTML posts and base64 subscription feeds.
-- Added source-catalog tests for HTTPS-only endpoints and unique source identifiers.
+- Expanded source-catalog tests to cover the additional collectors, HTTPS-only endpoints and unique source identifiers.
 - Added the four-client parity roadmap and explicit acceptance gates for Derafsh, ArasClient, PattNG and PattN.
 - Enabled CI builds on main and versioned 1.1.0 artifacts.
 
