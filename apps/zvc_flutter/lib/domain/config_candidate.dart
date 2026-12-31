@@ -1,4 +1,4 @@
-enum CandidateProtocol { vless, vmess, trojan, shadowsocks, hysteria2, socks, http, tuic, unknown }
+enum CandidateProtocol { vless, vmess, trojan, shadowsocks, hysteria2, socks, http, wireguard, tuic, unknown }
 
 class ConfigCandidate {
   const ConfigCandidate({
