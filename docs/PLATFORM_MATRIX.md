@@ -1,0 +1,55 @@
+# ZVC 1.0 platform capability and release gates
+
+This matrix is intentionally evidence-based. A feature is not marked complete because a control or screen exists; it must have a working platform adapter and an automated or reproducible integration test.
+
+## Current implementation
+
+| Capability | Windows 10/11 | macOS | Linux | Android |
+|---|---|---|---|---|
+| Public HTTPS feed collection | Implemented | Implemented | Implemented | Implemented |
+| URI parsing and deduplication | Implemented (VLESS, VMess, Trojan, Shadowsocks, Hysteria2 parser coverage is partial) | Same | Same | Same |
+| Bounded endpoint TCP preflight | Implemented | Implemented | Implemented | Implemented |
+| Xray process bootstrap with pinned SHA-256 | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
+| Real HTTPS request through a local Xray proxy | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
+| OS-wide VPN/TUN connection | Not implemented | Not implemented | Not implemented | Not implemented |
+| Auto-connect and persistent profiles | Not implemented | Not implemented | Not implemented | Not implemented |
+| Per-app routing / split tunnelling | Not implemented | Not implemented | Not implemented | Not implemented |
+
+The desktop probe starts a local Xray HTTP proxy and verifies HTTPS through it. It does **not** install a system proxy, create a TUN interface, or provide an always-on VPN session. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel.
+
+## Version 1.0 release gates
+
+### Shared product layer
+- Multi-subscription management with bounded downloads, update scheduling, cache/ETag handling and per-source status.
+- Manual import (URI, clipboard, QR, text, subscription URL) and export (URI, QR, text, encrypted backup).
+- Profiles, groups, tags, favourites, search, batch actions, duplicate identity detection and invalid-profile cleanup.
+- Protected profiles and secure credential storage; secrets must not appear in logs, crash reports or exported plaintext by default.
+- Real delay, real tunnel verification, throughput, packet-loss sampling, stability history and explainable Smart Connect ranking.
+- DNS, routing rules, geoip/geosite assets, diagnostics and safe core updates.
+
+### Windows 10/11
+- Xray and sing-box core adapters, system proxy lifecycle/rollback, optional TUN/Wintun integration, startup/reconnect and tray controls.
+- Installer/package, code signing, upgrade/uninstall cleanup and Windows firewall/driver tests.
+
+### macOS
+- Xray and sing-box adapters, system proxy lifecycle, Network Extension / packet-tunnel entitlement path where applicable, signed/notarized app and Apple Silicon + Intel builds.
+- Verify permissions, launch-at-login, sleep/wake and network handover behaviour.
+
+### Linux
+- Xray and sing-box adapters, system proxy and TUN/WireGuard integration, distro packages (deb/rpm/Arch), desktop integration and permission/Polkit handling.
+- Test Ubuntu/Debian and at least one Arch-based environment, including systemd lifecycle.
+
+### Android
+- Native VpnService/TUN adapter, foreground service and notification lifecycle, boot/reconnect, always-on VPN compatibility, per-app allow/deny routing and Android 7+ ABI coverage.
+- Bundle and verify native cores per ABI; test 32-bit and 64-bit devices, process death, permission denial and network handovers.
+- Quick Settings tile, app picker, QR scanner, backup/restore and subscription workflows.
+
+## Feature parity principles
+
+ArasClient 2.0.0's advanced Android workflow includes smart connection, subscription/profile workflows, protected configuration handling, Aether/WARP with optional Psiphon/Tor carriers, DNS bootstrap, per-app routing, network handover and resilient service lifecycle. PattNG contributes Android core/VpnService integration and Xray/v2fly lineage. PattN is a desktop v2rayN-derived client with Windows/macOS/Linux build targets and core/system-proxy workflows.
+
+ZVC will implement equivalent user outcomes through platform-native adapters and a consistent ZERYNX product model. Platform-specific features will only appear where that platform can actually provide them.
+
+## Licensing and notices
+
+ArasClient, PattNG and PattN publish GPL-3.0 licensing. Any copied or adapted GPL-covered implementation distributed as part of ZVC must retain required notices, mark modifications, provide corresponding source under GPL-3.0 terms and include the license text. Separate written permission does not silently remove those license conditions. ZVC may keep its own product identity and UI branding, while its legal notices remain accurate.
