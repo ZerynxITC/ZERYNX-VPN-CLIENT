@@ -35,10 +35,10 @@ jobs:
           target_commitish: ${{ github.event.workflow_run.head_sha }}
           name: ZERYNX VPN CLIENT v1.2.0 Android + Windows
           draft: false
-          prerelease: false
+          prerelease: true
           generate_release_notes: true
           body: |
-            ZERYNX VPN CLIENT v1.2.0 for Android and Windows only.
+            ZERYNX VPN CLIENT v1.2.0 preview for Android and Windows.
 
             Included: Android APKs for armeabi-v7a, arm64-v8a and x86_64; Windows x64 installer and portable archive.
 
