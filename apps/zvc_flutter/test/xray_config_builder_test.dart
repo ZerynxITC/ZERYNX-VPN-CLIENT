@@ -281,7 +281,7 @@ void main() {
     expect(tunSettings['autoSystemRoutingTable'], ['0.0.0.0/0', '::/0']);
     expect(tunSettings['autoSystemDnsToGateway'], isTrue);
     final rules = ((config['routing'] as Map)['rules'] as List).cast<Map>();
-    expect(rules.any((rule) => rule['inboundTag'] == ['zvc-tun-in'] && rule['outboundTag'] == 'proxy'), isTrue);
+    expect(rules.any((rule) => (rule['inboundTag'] as List).contains('zvc-tun-in') && rule['outboundTag'] == 'proxy'), isTrue);
     expect((config['dns'] as Map)['servers'], isNotEmpty);
   });
 
