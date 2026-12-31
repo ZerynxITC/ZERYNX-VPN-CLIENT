@@ -175,6 +175,7 @@ void main() {
     expect(settings['reserved'], [1, 2, 3]);
     expect(settings['address'], ['10.0.0.2/32']);
     expect(settings['remoteDNS'], ['1.1.1.1']);
+    expect(settings['noKernelTun'], isTrue);
     final peer = (settings['peers'] as List).first as Map;
     expect(peer['preSharedKey'], 'peer-psk');
     expect(peer['keepAlive'], 25);
