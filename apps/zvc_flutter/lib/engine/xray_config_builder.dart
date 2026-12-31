@@ -179,6 +179,10 @@ class XrayConfigBuilder {
       q['sid'],
       q['spx'],
       q['alpn'],
+      cipherSuites: q['cs'],
+      pinnedCert: q['pcs'],
+      verifyName: q['vcn'],
+      network: q['type'] ?? 'tcp',
     );
     return stream;
   }
@@ -242,20 +246,30 @@ class XrayConfigBuilder {
     String? publicKey,
     String? shortId,
     String? spiderX,
-    String? alpn,
-  ) {
+    String? alpn, {
+    String? cipherSuites,
+    String? pinnedCert,
+    String? verifyName,
+    String? network,
+  }) {
     if (security == 'tls') {
       final tls = <String, dynamic>{'serverName': serverName};
-      if ((fingerprint ?? '').isNotEmpty) tls['fingerprint'] = fingerprint;
+      tls['fingerprint'] = (fingerprint == null || fingerprint.isEmpty) ? 'chrome' : fingerprint;
+      if ((cipherSuites ?? '').isNotEmpty) tls['cipherSuites'] = cipherSuites;
+      if ((pinnedCert ?? '').isNotEmpty) tls['pinnedPeerCertSha256'] = pinnedCert;
+      if ((verifyName ?? '').isNotEmpty) tls['verifyPeerCertByName'] = verifyName;
       if ((alpn ?? '').isNotEmpty) {
-        tls['alpn'] = alpn!.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        var names = alpn!.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        if ((network == 'ws' || network == 'httpupgrade') && (names.length != 1 || names.first != 'http/1.1')) names = ['http/1.1'];
+        if (names.isNotEmpty) tls['alpn'] = names;
       }
       stream['security'] = 'tls';
       stream['tlsSettings'] = tls;
     } else if (security == 'reality') {
       final reality = <String, dynamic>{
+        'show': false,
         'serverName': serverName,
-        'fingerprint': fingerprint ?? 'chrome',
+        'fingerprint': (fingerprint == null || fingerprint.isEmpty) ? 'chrome' : fingerprint,
         'publicKey': publicKey ?? '',
         'shortId': shortId ?? '',
       };
