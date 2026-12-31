@@ -4,12 +4,12 @@
 
 > **Status: development preview; not yet a production VPN client.** The current foundation collects curated public feeds, parses and deduplicates connection links, ranks measured candidates, and runs a desktop Xray-backed HTTPS benchmark. Protocol JSON adapters currently cover VLESS, VMess, Trojan, Shadowsocks, Hysteria2, SOCKS, HTTP and WireGuard. Cross-platform system tunnelling, Android VpnService, subscription/profile management, leak tests, signing and production validation remain unfinished.
 
-Desktop currently starts a local Xray HTTP proxy and verifies an HTTPS request through it; it does not install an OS-wide proxy or TUN/VPN session. Android currently reports TCP endpoint reachability only. WireGuard config generation is implemented, but a live handshake and tunnel are not yet verified. Unsupported protocols must be rejected rather than shown as connected.
+Desktop can start a persistent Xray-backed local HTTP proxy for a selected profile after an HTTPS verification request succeeds. The app displays its loopback address and can stop the process and remove the temporary credential-bearing config. It does not automatically change OS proxy settings or route all device traffic. Android currently reports TCP endpoint reachability only. WireGuard config generation and standard WireGuard text import are implemented, but a live handshake and device-wide tunnel are not yet verified. Unsupported protocols must be rejected rather than shown as connected.
 
 See [the platform capability matrix and v1.0 release gates](docs/PLATFORM_MATRIX.md) for exact per-device support and what remains before a production release.
 
 ## Product goals
-- Discover curated public feeds and user-managed sources.
+- Discover curated public feeds and manage local imports and HTTPS subscriptions with encrypted storage.
 - Parse, validate, deduplicate and quarantine untrusted configuration data.
 - Benchmark candidates on the user's current network with bounded, rate-limited tests.
 - Rank by connection success, handshake latency, sustained throughput, packet loss and stability.
