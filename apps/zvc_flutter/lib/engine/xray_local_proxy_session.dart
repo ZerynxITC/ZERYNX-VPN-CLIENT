@@ -109,6 +109,8 @@ class XrayLocalProxySession {
       if (!verified) {
         throw const HttpException('HTTPS verification through the local proxy failed');
       }
+      client.close(force: true);
+      _probeClient = null;
       state = LocalProxyState.connected;
     } catch (error) {
       lastError = error.runtimeType.toString();
