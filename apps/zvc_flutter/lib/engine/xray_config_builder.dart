@@ -85,6 +85,7 @@ class XrayConfigBuilder {
       null,
       null,
       v['alpn']?.toString(),
+      echConfigList: v['ech']?.toString() ?? v['echConfigList']?.toString(),
     );
     return {
       'tag': 'proxy',
@@ -288,6 +289,7 @@ class XrayConfigBuilder {
       null,
       alpn.join(','),
       network: 'masque',
+      echConfigList: q['ech'] ?? q['echConfigList'],
     );
     return {
       'tag': 'proxy',
@@ -357,6 +359,7 @@ class XrayConfigBuilder {
       pinnedCert: q['pcs'],
       verifyName: q['vcn'],
       network: q['type'] ?? 'tcp',
+      echConfigList: q['ech'] ?? q['echConfigList'],
     );
     return stream;
   }
@@ -443,11 +446,13 @@ class XrayConfigBuilder {
     String? pinnedCert,
     String? verifyName,
     String? network,
+    String? echConfigList,
   }) {
     if (security == 'tls') {
       final tls = <String, dynamic>{'serverName': serverName};
       tls['fingerprint'] = (fingerprint == null || fingerprint.isEmpty) ? 'chrome' : fingerprint;
       if ((cipherSuites ?? '').isNotEmpty) tls['cipherSuites'] = cipherSuites;
+      if ((echConfigList ?? '').isNotEmpty) tls['echConfigList'] = echConfigList;
       if ((pinnedCert ?? '').isNotEmpty) tls['pinnedPeerCertSha256'] = pinnedCert;
       if ((verifyName ?? '').isNotEmpty) tls['verifyPeerCertByName'] = verifyName;
       if ((alpn ?? '').isNotEmpty) {
