@@ -25,7 +25,6 @@ class XrayTunSession {
 
   Process? _process;
   File? _configFile;
-  int? _proxyPort;
   XrayTunnelState state = XrayTunnelState.disconnected;
   String? lastError;
   String? verifiedExitIp;
@@ -96,13 +95,11 @@ class XrayTunSession {
         runInShell: false,
       );
       _process = process;
-      _proxyPort = port;
       process.stdout.listen((_) {});
       process.stderr.listen((_) {});
       unawaited(process.exitCode.then((code) async {
         if (!identical(_process, process)) return;
         _process = null;
-        _proxyPort = null;
         await _deleteConfig();
         if (state != XrayTunnelState.stopping) {
           state = XrayTunnelState.failed;
@@ -240,7 +237,6 @@ class XrayTunSession {
   Future<void> disconnect() async {
     if (_process == null && _configFile == null) {
       state = XrayTunnelState.disconnected;
-      _proxyPort = null;
       return;
     }
     state = XrayTunnelState.stopping;
@@ -253,7 +249,6 @@ class XrayTunSession {
   Future<void> _stopProcess() async {
     final process = _process;
     _process = null;
-    _proxyPort = null;
     if (process != null) {
       process.kill();
       try {
