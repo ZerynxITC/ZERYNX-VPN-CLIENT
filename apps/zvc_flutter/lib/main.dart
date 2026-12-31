@@ -367,11 +367,13 @@ class _DashboardPageState extends State<DashboardPage> {
               .toList(growable: false)
           : ranker.bestVerified(historyEnriched, limit: 20);
       if (!mounted) return;
+      final verifiedCount = historyEnriched.where((item) => item.protocolVerified == true).length;
+      final rejectedCount = historyEnriched.length - verifiedCount;
       setState(() {
         _ranked = shortlist;
         _status = Platform.isAndroid
-            ? 'Endpoint probes complete. Use Smart Connect or Connect on a verified candidate to start the Android VPN tunnel.'
-            : 'Protocol-level HTTPS verification complete.';
+            ? 'Endpoint probes complete: $verifiedCount verified, $rejectedCount rejected. Use Smart Connect or Connect on a verified candidate to start the Android VPN tunnel.'
+            : 'Protocol-level HTTPS verification complete: $verifiedCount verified, $rejectedCount rejected.';
       });
     } catch (error) {
       if (mounted) setState(() => _status = 'Discovery failed: $error');
