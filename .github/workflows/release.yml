@@ -1,4 +1,4 @@
-name: ZVC v1.1.1 Release
+name: ZVC v1.2.0 Release
 
 on:
   workflow_run:
@@ -28,17 +28,17 @@ jobs:
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
           path: release-assets
-      - name: Publish v1.1.1 preview release
+      - name: Publish v1.2.0 release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.1
+          tag_name: v1.2.0
           target_commitish: ${{ github.event.workflow_run.head_sha }}
-          name: ZERYNX VPN CLIENT v1.1.1 Android + Windows preview
+          name: ZERYNX VPN CLIENT v1.2.0 Android + Windows
           draft: false
-          prerelease: true
+          prerelease: false
           generate_release_notes: true
           body: |
-            ZERYNX VPN CLIENT v1.1.1 preview for Android and Windows only.
+            ZERYNX VPN CLIENT v1.2.0 for Android and Windows only.
 
             Included: Android APKs for armeabi-v7a, arm64-v8a and x86_64; Windows x64 installer and portable archive.
 

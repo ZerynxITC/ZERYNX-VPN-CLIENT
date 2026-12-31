@@ -117,7 +117,7 @@ jobs:
             APK="$APK_DIR/app-$ABI-release.apk"
             test -s "$APK"
             "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-            cp "$APK" "ZVC-1.1.1-Android-$ABI.apk"
+            cp "$APK" "ZVC-1.2.0-Android-$ABI.apk"
           done
       - name: Install and launch Android APK on emulator
         if: matrix.platform == 'android'
@@ -135,7 +135,7 @@ jobs:
           emulator-boot-timeout: 600
           disable-linux-hw-accel: true
           script: |
-            adb install apps/zvc_flutter/ZVC-1.1.1-Android-x86_64.apk
+            adb install apps/zvc_flutter/ZVC-1.2.0-Android-x86_64.apk
             adb shell monkey -p com.zerynx.zvc 1
             sleep 5
             adb shell pidof com.zerynx.zvc
@@ -155,7 +155,7 @@ jobs:
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
-          $installer = 'dist/ZERYNX-VPN-CLIENT-Setup-1.1.1.exe'
+          $installer = 'dist/ZERYNX-VPN-CLIENT-Setup-1.2.0.exe'
           if (-not (Test-Path $installer)) { throw 'Installer output is missing.' }
           $target = Join-Path $env:RUNNER_TEMP 'ZVC-Smoke-Install'
           Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target") -Wait -PassThru | Out-Null
@@ -175,13 +175,13 @@ jobs:
       - name: Package Windows portable archive
         if: matrix.platform == 'windows'
         shell: pwsh
-        run: Compress-Archive -Path "apps/zvc_flutter/build/windows/x64/runner/Release/*" -DestinationPath "ZVC-1.1.1-Windows-x64-portable.zip"
+        run: Compress-Archive -Path "apps/zvc_flutter/build/windows/x64/runner/Release/*" -DestinationPath "ZVC-1.2.0-Windows-x64-portable.zip"
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZVC-1.1.1-${{ matrix.platform }}
+          name: ZVC-1.2.0-${{ matrix.platform }}
           path: |
-            dist/ZERYNX-VPN-CLIENT-Setup-1.1.1.exe
-            ZVC-1.1.1-Windows-x64-portable.zip
-            apps/zvc_flutter/ZVC-1.1.1-Android-*.apk
+            dist/ZERYNX-VPN-CLIENT-Setup-1.2.0.exe
+            ZVC-1.2.0-Windows-x64-portable.zip
+            apps/zvc_flutter/ZVC-1.2.0-Android-*.apk
           if-no-files-found: error
