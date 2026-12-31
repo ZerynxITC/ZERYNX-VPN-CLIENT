@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'benchmark/tcp_probe.dart';
 import 'domain/candidate_ranker.dart';
 import 'domain/config_candidate.dart';
+import 'domain/network_quality_history.dart';
 import 'sources/source_manager.dart';
 import 'engine/xray_benchmark_engine.dart';
 import 'engine/xray_tun_session.dart';
@@ -213,13 +214,16 @@ class _DashboardPageState extends State<DashboardPage> {
       }
 
       await Future.wait(List.generate(3, (_) => worker()));
+      final historyEnriched = await NetworkQualityHistory(
+        store: FlutterSecretStore(),
+      ).applyAndRecord(measured);
       final ranker = const CandidateRanker();
       final shortlist = Platform.isAndroid
-          ? ranker.rank(measured)
+          ? ranker.rank(historyEnriched)
               .where((item) => item.candidate.latencyMs != null)
               .take(20)
               .toList(growable: false)
-          : ranker.bestVerified(measured, limit: 20);
+          : ranker.bestVerified(historyEnriched, limit: 20);
       if (!mounted) return;
       setState(() {
         _ranked = shortlist;
