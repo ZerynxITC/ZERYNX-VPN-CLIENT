@@ -74,7 +74,7 @@ class XrayConfigBuilder {
         {'tag': 'dns-out', 'protocol': 'dns', 'settings': {}},
       ],
       'routing': {
-        'domainStrategy': 'AsIs',
+        'domainStrategy': 'IPIfNonMatch',
         'rules': [
           {
             'type': 'field',
@@ -285,7 +285,7 @@ class XrayConfigBuilder {
       },
     };
     if (uri.scheme.toLowerCase() == 'https') {
-      final stream = <String, dynamic>{'network': 'tcp'};
+      final stream = <String, dynamic>{'method': 'raw'};
       _secure(stream, 'tls', uri.host, null, null, null, null, null);
       outbound['streamSettings'] = stream;
     }
