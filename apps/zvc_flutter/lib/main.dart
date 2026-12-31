@@ -298,51 +298,49 @@ class _DashboardPageState extends State<DashboardPage> {
         while (queue.isNotEmpty) {
           final candidate = queue.removeAt(0);
           ConfigCandidate tested;
-          if (Platform.isAndroid) {
-            final config = XrayConfigBuilder().build(
-              candidate.rawUri!,
-              localPort: 10809,
-            );
-            final probe = await _androidVpnChannel.invokeMapMethod<String, dynamic>(
-              'testCandidate',
-              {'config': jsonEncode(config)},
-            );
-            final latency = (probe?['latencyMs'] as num?)?.toDouble();
-            final verified = latency != null && latency > 0;
-            tested = ConfigCandidate(
-              id: candidate.id,
-              protocol: candidate.protocol,
-              sourceId: candidate.sourceId,
-              rawUri: candidate.rawUri,
-              host: candidate.host,
-              port: candidate.port,
-              name: candidate.name,
-              countryCode: candidate.countryCode,
-              latencyMs: verified ? latency : null,
-              successRate: verified ? 1 : 0,
-              stability: verified ? .4 : 0,
-              protocolVerified: verified,
-              lastTestedAt: DateTime.now(),
-            );
-          } else {
-            final probe = await engine.testCandidate(candidate);
-            tested = ConfigCandidate(
-              id: candidate.id,
-              protocol: candidate.protocol,
-              sourceId: candidate.sourceId,
-              rawUri: candidate.rawUri,
-              host: candidate.host,
-              port: candidate.port,
-              name: candidate.name,
-              countryCode: probe.countryCode ?? candidate.countryCode,
-              exitIp: probe.exitIp,
-              exitColo: probe.exitColo,
-              latencyMs: probe.latencyMs,
-              downloadMbps: probe.downloadMbps,
-              probeFailurePercent: probe.probeFailurePercent,
-              stability: probe.stability,
-              successRate: probe.successRate,
-              protocolVerified: probe.success,
+          try {
+            if (Platform.isAndroid) {
+              final config = XrayConfigBuilder().build(
+                candidate.rawUri!,
+                localPort: 10809,
+              );
+              final probe = await _androidVpnChannel.invokeMapMethod<String, dynamic>(
+                'testCandidate',
+                {'config': jsonEncode(config)},
+              );
+              final latency = (probe?['latencyMs'] as num?)?.toDouble();
+              final verified = latency != null && latency > 0;
+              tested = candidate.copyWith(
+                latencyMs: verified ? latency : null,
+                successRate: verified ? 1 : 0,
+                stability: verified ? .4 : 0,
+                protocolVerified: verified,
+                lastTestedAt: DateTime.now(),
+              );
+            } else {
+              final probe = await engine.testCandidate(candidate);
+              tested = candidate.copyWith(
+                countryCode: probe.countryCode ?? candidate.countryCode,
+                exitIp: probe.exitIp,
+                exitColo: probe.exitColo,
+                latencyMs: probe.latencyMs,
+                downloadMbps: probe.downloadMbps,
+                probeFailurePercent: probe.probeFailurePercent,
+                stability: probe.stability,
+                successRate: probe.successRate,
+                protocolVerified: probe.success,
+                lastTestedAt: DateTime.now(),
+              );
+            }
+          } catch (_) {
+            // A malformed or unsupported candidate must not abort the entire scan.
+            // Keep the candidate as an explicitly failed result; never log its URI.
+            tested = candidate.copyWith(
+              latencyMs: null,
+              successRate: 0,
+              stability: 0,
+              probeFailurePercent: 100,
+              protocolVerified: false,
               lastTestedAt: DateTime.now(),
             );
           }
