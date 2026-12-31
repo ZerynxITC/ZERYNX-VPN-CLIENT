@@ -162,6 +162,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           ),
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () async {
+              final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+              if (clipboard?.text != null) contentController.text = clipboard!.text!;
+            },
+            icon: const Icon(Icons.content_paste),
+            label: const Text('PASTE'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('CANCEL'),
@@ -234,6 +242,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                               trailing: const Icon(Icons.chevron_right),
                               onTap: () {
                                 Navigator.pop(context);
+                                if (!entry.enabled) {
+                                  ScaffoldMessenger.of(this.context).showSnackBar(
+                                    const SnackBar(content: Text('Enable this collection before connecting.')),
+                                  );
+                                  return;
+                                }
                                 widget.onProfileSelected?.call(profile);
                               },
                             );
