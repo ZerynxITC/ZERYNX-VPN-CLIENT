@@ -432,6 +432,37 @@ class XrayConfigBuilder {
     };
   }
 
+  Map<String, dynamic> _anytls(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    final password = Uri.decodeComponent(uri.userInfo);
+    if (password.isEmpty) {
+      throw const FormatException('AnyTLS requires a password');
+    }
+    final q = uri.queryParameters;
+    final stream = <String, dynamic>{'method': 'raw'};
+    _secure(
+      stream,
+      'tls',
+      q['sni'] ?? uri.host,
+      q['fp'],
+      null,
+      null,
+      null,
+      q['alpn'] ?? 'h2,http/1.1',
+      echConfigList: q['ech'] ?? q['echConfigList'],
+    );
+    return {
+      'tag': 'proxy',
+      'protocol': 'anytls',
+      'settings': {
+        'address': uri.host,
+        'port': _port(uri),
+        'password': password,
+      },
+      'streamSettings': stream,
+    };
+  }
+
   Map<String, dynamic> _hysteria2(String raw) {
     final uri = _uriWithoutFragment(raw);
     final q = uri.queryParameters;
