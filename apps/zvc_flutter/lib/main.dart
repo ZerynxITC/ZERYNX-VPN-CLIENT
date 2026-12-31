@@ -7,7 +7,7 @@ import 'domain/candidate_ranker.dart';
 import 'domain/config_candidate.dart';
 import 'sources/source_manager.dart';
 import 'engine/xray_benchmark_engine.dart';
-import 'engine/xray_local_proxy_session.dart';
+import 'engine/xray_tun_session.dart';
 import 'subscriptions/subscription_page.dart';
 import 'subscriptions/subscription_repository.dart';
 
@@ -48,41 +48,44 @@ class _DashboardPageState extends State<DashboardPage> {
   int _discovered = 0;
   int _tested = 0;
   List<RankedCandidate> _ranked = const [];
-  XrayLocalProxySession? _proxySession;
+  XrayTunSession? _tunSession;
 
   Future<void> _connectCandidate(ConfigCandidate candidate) async {
     if (Platform.isAndroid) {
-      setState(() => _status = 'Android VPN tunnel adapter is not available in this build.');
+      setState(() => _status =
+          'Android requires the native VpnService/TUN file-descriptor adapter, which is not yet implemented.');
       return;
     }
     setState(() {
       _busy = true;
-      _status = 'Starting Xray and verifying HTTPS through the selected profile…';
+      _status = 'Starting native Xray TUN and verifying system routing…';
     });
-    final session = _proxySession ??= XrayLocalProxySession();
+    final session = _tunSession ??= XrayTunSession();
     try {
       await session.connect(candidate);
       if (!mounted) return;
       setState(() {
-        _status = 'Local proxy active at ${session.proxyAddress}. Configure your device/app proxy manually; this is not a system-wide VPN.';
+        _status = 'VPN TUN connected • verified exit IP ${session.verifiedExitIp}';
       });
     } catch (error) {
-      if (mounted) setState(() => _status = 'Connection failed: ${error.runtimeType}');
+      if (mounted) {
+        setState(() => _status = 'Tunnel failed: ${session.lastError ?? error}');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _disconnectProxy() async {
-    final session = _proxySession;
+  Future<void> _disconnectTunnel() async {
+    final session = _tunSession;
     if (session == null) return;
     setState(() {
       _busy = true;
-      _status = 'Stopping local proxy…';
+      _status = 'Stopping VPN tunnel and restoring system routes/DNS…';
     });
     try {
       await session.disconnect();
-      if (mounted) setState(() => _status = 'Local proxy disconnected.');
+      if (mounted) setState(() => _status = 'VPN tunnel disconnected.');
     } catch (error) {
       if (mounted) setState(() => _status = 'Disconnect failed: ${error.runtimeType}');
     } finally {
@@ -195,7 +198,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   void dispose() {
-    final session = _proxySession;
+    final session = _tunSession;
     if (session != null) unawaited(session.dispose());
     super.dispose();
   }
@@ -295,13 +298,13 @@ class _DashboardPageState extends State<DashboardPage> {
                   Text(_status,
                       style: const TextStyle(
                           color: Color(0xFF55E6D0), fontSize: 12)),
-                  if (_proxySession?.isConnected == true)
+                  if (_tunSession?.isConnected == true)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
-                        onPressed: _busy ? null : _disconnectProxy,
+                        onPressed: _busy ? null : _disconnectTunnel,
                         icon: const Icon(Icons.stop_circle_outlined),
-                        label: const Text('DISCONNECT LOCAL PROXY'),
+                        label: const Text('DISCONNECT VPN TUNNEL'),
                       ),
                     ),
                   if (_busy) ...[
@@ -386,7 +389,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       ),
                                     ),
                                     IconButton(
-                                      tooltip: 'Connect using local proxy',
+                                      tooltip: 'Connect full-device VPN tunnel',
                                       onPressed: _busy ? null : () => _connectCandidate(c),
                                       icon: const Icon(Icons.play_circle_outline),
                                     ),
