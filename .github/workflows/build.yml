@@ -1,4 +1,4 @@
-concurrency:\n  group: zvc-build-${{ github.ref }}\n  cancel-in-progress: true\nname: ZVC Build
+name: ZVC Build
 
 concurrency:
   group: 'zvc-build-${{ github.ref }}'
