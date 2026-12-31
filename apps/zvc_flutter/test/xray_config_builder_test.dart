@@ -6,6 +6,45 @@ import 'package:zvc/engine/xray_config_builder.dart';
 void main() {
   final builder = XrayConfigBuilder();
 
+  test('builds Linux full-device TUN with DNS gateway and leak-safe routing', () {
+    final config = builder.buildTunnel(
+      'vless://00000000-0000-0000-0000-000000000001@edge.example:443?security=tls&sni=edge.example',
+      localPort: 10822,
+      platform: 'linux',
+    );
+    final tun = (config['inbounds'] as List).first as Map;
+    expect(tun['protocol'], 'tun');
+    final settings = tun['settings'] as Map;
+    expect(settings['autoSystemDnsToGateway'], isTrue);
+    expect(settings['autoSystemRoutingTable'], ['0.0.0.0/0', '::/0']);
+    final rules = (config['routing'] as Map)['rules'] as List;
+    expect((rules.first as Map)['outboundTag'], 'dns-out');
+    expect((config['dns'] as Map)['tag'], 'zvc-dns-in');
+  });
+
+  test('builds Windows TUN with WFP DNS leak protection', () {
+    final config = builder.buildTunnel(
+      'trojan://password@edge.example:443',
+      localPort: 10823,
+      platform: 'windows',
+    );
+    final tun = (config['inbounds'] as List).first as Map;
+    final settings = tun['settings'] as Map;
+    expect(settings['autoSystemWfpBlockLeak'], ['dns', 'misconfigtun']);
+    expect(settings['dns'], ['1.1.1.1', '1.0.0.1']);
+  });
+
+  test('rejects desktop TUN on Android until VpnService FD adapter exists', () {
+    expect(
+      () => builder.buildTunnel(
+        'vless://00000000-0000-0000-0000-000000000001@edge.example:443',
+        localPort: 10824,
+        platform: 'android',
+      ),
+      throwsUnsupportedError,
+    );
+  });
+
   test('builds VLESS Reality with WebSocket transport and TLS fingerprint', () {
     final config = builder.build(
       'vless://00000000-0000-0000-0000-000000000001@edge.example:443'
