@@ -664,10 +664,16 @@ class XrayConfigBuilder {
     }
     final noise = query['noise'];
     if (noise != null && noise.isNotEmpty) {
-      final settings = jsonDecode(noise);
-      if (settings is! Map<String, dynamic>) {
+      final decoded = jsonDecode(noise);
+      if (decoded is! Map<String, dynamic>) {
         throw const FormatException('noise must be a JSON object');
       }
+      final settings = decoded.containsKey('noise')
+          ? decoded
+          : {
+              'reset': query['noiseReset'] ?? '0',
+              'noise': [decoded],
+            };
       final udp = (finalMask['udp'] as List?)?.toList() ?? <dynamic>[];
       udp.add({'type': 'noise', 'settings': settings});
       finalMask['udp'] = udp;
