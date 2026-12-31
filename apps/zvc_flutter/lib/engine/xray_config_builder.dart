@@ -227,6 +227,7 @@ class XrayConfigBuilder {
             }
           };
         }
+        break;
       default:
         throw FormatException('Unsupported transport: $network');
     }
