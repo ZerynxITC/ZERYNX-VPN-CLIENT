@@ -4,15 +4,15 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 
 ## Current implementation
 
-- Manual profile import, local profile collection and HTTPS subscription management are wired into the Flutter UI. Subscription metadata, URLs and raw profile material are stored through encrypted platform secure storage. HTTPS downloads are bounded (2 MiB), time-limited, redirect-revalidated and support refresh, enable/disable and deletion.
-- Parsers and Xray outbound adapters cover VLESS, VMess, Trojan, Shadowsocks, Hysteria2, SOCKS, HTTP, WireGuard and MASQUE. WireGuard text/URI import preserves interface addresses, DNS, MTU, peer keys, keepalive, allowed IPs and reserved bytes.
+- Manual profile import, local profile collection and HTTPS subscription management are wired into the Flutter UI. Collections can be exported back to the clipboard; exported content contains connection credentials and must be handled as a secret. Subscription metadata, URLs and raw profile material are stored through encrypted platform secure storage. HTTPS downloads are bounded (2 MiB), time-limited, redirect-revalidated and support refresh, enable/disable and deletion.
+- Parsers and Xray outbound adapters cover VLESS, VMess, Trojan, Shadowsocks, Hysteria2, AnyTLS, SOCKS, HTTP, WireGuard and MASQUE. WireGuard text/URI import preserves interface addresses, DNS, MTU, peer keys, keepalive, allowed IPs and reserved bytes.
 - Desktop Smart Connect ranks candidates after Xray-backed HTTPS probes. A successful probe is explicitly distinct from a live system tunnel.
 - Desktop connect now generates a native Xray TUN config, validates it with the pinned core before launch, configures IPv4/IPv6 routing, DoH DNS routing and private-LAN bypass, bootstraps the proxy endpoint through DoH, and compares system-route egress IP against the selected proxy egress before reporting connected. Windows uses WFP DNS leak protection; Linux uses systemd-resolved; macOS DNS settings are backed up, changed for the tunnel and restored on disconnect/recovery. These paths remain subject to CI and real-device validation, including elevated permissions and rollback tests.
 
 | Capability | Windows 10/11 | macOS | Linux | Android |
 |---|---|---|---|---|
 | Public HTTPS feed collection | Implemented | Implemented | Implemented | Implemented |
-| URI parsing and deduplication | Implemented (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, SOCKS, HTTP, WireGuard, MASQUE) | Same | Same | Same |
+| URI parsing and deduplication | Implemented (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, AnyTLS, SOCKS, HTTP, WireGuard, MASQUE) | Same | Same | Same |
 | Bounded endpoint TCP preflight | Implemented | Implemented | Implemented | Implemented |
 | Xray process bootstrap with pinned SHA-256 | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
 | Real HTTPS request through a local Xray proxy | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
