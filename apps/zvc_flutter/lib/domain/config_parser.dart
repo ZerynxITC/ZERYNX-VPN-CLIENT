@@ -70,6 +70,8 @@ class ConfigParser {
           if ((peer['presharedkey'] ?? '').isNotEmpty) 'presharedkey': peer['presharedkey']!,
           if ((peer['persistentkeepalive'] ?? '').isNotEmpty) 'keepalive': peer['persistentkeepalive']!,
           if ((local['dns'] ?? '').isNotEmpty) 'dns': local['dns']!,
+          if ((local['mtu'] ?? '').isNotEmpty) 'mtu': local['mtu']!,
+          if ((peer['reserved'] ?? '').isNotEmpty) 'reserved': peer['reserved']!,
         };
         final raw = 'wireguard://${Uri.encodeComponent(privateKey)}@'
             '${endpoint.authority}?${Uri(queryParameters: query).query}';
