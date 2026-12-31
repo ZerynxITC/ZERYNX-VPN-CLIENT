@@ -183,13 +183,40 @@ class ConfigParser {
   }
 
   String _decodeSubscription(String input) {
-    final trimmed = input.trim();
+    final trimmed = _decodeHtmlEntities(input.trim());
     if (trimmed.contains('://')) return trimmed;
     try {
       final decoded = utf8.decode(base64.decode(base64.normalize(trimmed)));
       if (decoded.contains('://')) return decoded;
     } catch (_) {}
     return trimmed;
+  }
+
+  String _decodeHtmlEntities(String value) {
+    var decoded = value
+        .replaceAll('&amp;', '&')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&#x27;', "'")
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>');
+    decoded = decoded.replaceAllMapped(
+      RegExp(r'&#(x[0-9a-fA-F]+|[0-9]+);'),
+      (match) {
+        final token = match.group(1)!;
+        final codePoint = token.startsWith('x')
+            ? int.tryParse(token.substring(1), radix: 16)
+            : int.tryParse(token);
+        if (codePoint == null ||
+            codePoint < 0 ||
+            codePoint > 0x10ffff ||
+            (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+          return match.group(0)!;
+        }
+        return String.fromCharCode(codePoint);
+      },
+    );
+    return decoded;
   }
 
   String? _countryFromName(String name) {
