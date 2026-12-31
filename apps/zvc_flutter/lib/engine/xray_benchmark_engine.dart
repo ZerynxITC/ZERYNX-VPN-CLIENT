@@ -214,7 +214,7 @@ class XrayBenchmarkEngine {
               .timeout(const Duration(seconds: 8));
           if (url.contains('/cdn-cgi/trace') && response.statusCode == HttpStatus.ok) {
             final fields = <String, String>{};
-            for (final line in body.split(RegExp(r'\\r?\\n'))) {
+            for (final line in body.split(RegExp(r'\r?\n'))) {
               final separator = line.indexOf('=');
               if (separator > 0) {
                 fields[line.substring(0, separator)] =
