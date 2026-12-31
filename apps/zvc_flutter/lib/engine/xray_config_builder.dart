@@ -435,33 +435,71 @@ class XrayConfigBuilder {
   Map<String, dynamic> _hysteria2(String raw) {
     final uri = _uriWithoutFragment(raw);
     final q = uri.queryParameters;
+    final obfs = q['obfs'] ?? '';
+    final obfsPassword = q['obfs-password'] ?? q['obfsPassword'] ?? '';
+    if (obfs.isNotEmpty && obfs != 'salamander') {
+      throw FormatException('Unsupported Hysteria2 obfuscation: $obfs');
+    }
+    if (obfs == 'salamander' && obfsPassword.isEmpty) {
+      throw const FormatException('Hysteria2 Salamander requires obfs-password');
+    }
     final stream = <String, dynamic>{
       'method': 'hysteria',
       'hysteriaSettings': {
         'version': 2,
         'auth': Uri.decodeComponent(uri.userInfo),
+        'udpIdleTimeout': int.tryParse(q['udpIdleTimeout'] ?? '') ?? 60,
       },
       'security': 'tls',
       'tlsSettings': {
         'serverName': q['sni'] ?? uri.host,
-        'alpn': ['h3'],
+        'alpn': (q['alpn'] ?? 'h3').split(','),
+        if ((q['fp'] ?? '').isNotEmpty) 'fingerprint': q['fp'],
       },
     };
-    if (q['obfs'] == 'salamander') {
+    if (obfs == 'salamander') {
       stream['finalmask'] = {
         'udp': [
-          {
-            'type': 'salamander',
-            'settings': {'password': q['obfs-password'] ?? ''}
-          }
-        ]
+          {'type': 'salamander', 'settings': {'password': obfsPassword}}
+        ],
+      };
+    }
+    final quicParams = <String, dynamic>{};
+    final up = q['upmbps'] ?? q['upMbps'];
+    final down = q['downmbps'] ?? q['downMbps'];
+    if (up != null && up.isNotEmpty && up != '0') {
+      quicParams['brutalUp'] =
+          up.toLowerCase().contains('bps') ? up : '$up mbps';
+      quicParams['congestion'] = q['congestion'] ?? 'brutal';
+    }
+    if (down != null && down.isNotEmpty && down != '0') {
+      quicParams['brutalDown'] =
+          down.toLowerCase().contains('bps') ? down : '$down mbps';
+      quicParams['congestion'] = q['congestion'] ?? 'brutal';
+    }
+    final hopPorts = q['hopPorts'] ?? q['hop_ports'] ?? q['ports'] ?? q['mport'];
+    if (hopPorts != null && hopPorts.isNotEmpty) {
+      quicParams['udpHop'] = {
+        'ports': hopPorts,
+        'interval': int.tryParse(q['hopInterval'] ?? q['hop_interval'] ?? '') ?? 30,
+      };
+    }
+    if (quicParams.isNotEmpty) {
+      final current = stream['finalmask'] as Map?;
+      stream['finalmask'] = {
+        if (current != null) ...Map<String, dynamic>.from(current),
+        'quicParams': quicParams,
       };
     }
     _applyFinalMask(stream, q);
     return {
       'tag': 'proxy',
       'protocol': 'hysteria',
-      'settings': {'version': 2, 'address': uri.host, 'port': _port(uri)},
+      'settings': {
+        'version': 2,
+        'address': uri.host,
+        'port': _port(uri),
+      },
       'streamSettings': stream,
     };
   }
