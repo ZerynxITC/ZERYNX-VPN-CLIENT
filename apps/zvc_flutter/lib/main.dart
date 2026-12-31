@@ -538,7 +538,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     fontSize: 13, fontWeight: FontWeight.w900,
                     letterSpacing: 4, color: colors.onSurfaceVariant)),
                   const Spacer(),
-                  _Pill(connected ? 'PROTECTED' : 'READY'),
+                  _Pill(connected ? (Platform.isAndroid ? 'TUNNEL ACTIVE' : 'PROTECTED') : 'READY'),
                 ]),
                 const SizedBox(height: 12),
                 ClipRRect(
@@ -567,7 +567,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
                         const SizedBox(height: 4),
-                        Text(connected ? zvcText(context, 'VPN tunnel is active') : zvcText(context, 'One tap to find your best server'),
+                        Text(connected ? zvcText(context, Platform.isAndroid ? 'VPN service active • route verification pending' : 'VPN tunnel is active') : zvcText(context, 'One tap to find your best server'),
                           style: const TextStyle(fontSize: 11, color: Color(0xFFB7C4D7))),
                       ])),
                     ]),
