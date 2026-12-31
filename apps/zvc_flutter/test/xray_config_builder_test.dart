@@ -24,6 +24,21 @@ void main() {
     expect(config['inbounds'], isNotEmpty);
   });
 
+  test('preserves XHTTP mode and structured extra settings', () {
+    final config = builder.build(
+      'vless://00000000-0000-0000-0000-000000000001@xhttp.example:443'
+      '?type=xhttp&security=tls&sni=xhttp.example&mode=packet-up'
+      '&extra=%7B%22scMaxEachPostBytes%22%3A1000000%7D',
+      localPort: 10818,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    final stream = outbound['streamSettings'] as Map;
+    expect(stream['network'], 'xhttp');
+    final settings = stream['xhttpSettings'] as Map;
+    expect(settings['mode'], 'packet-up');
+    expect((settings['extra'] as Map)['scMaxEachPostBytes'], 1000000);
+  });
+
   test('builds VMess JSON share links', () {
     final payload = base64.encode(utf8.encode(jsonEncode({
       'add': 'vmess.example',
