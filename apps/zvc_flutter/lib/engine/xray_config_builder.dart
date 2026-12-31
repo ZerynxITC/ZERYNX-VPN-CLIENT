@@ -406,6 +406,7 @@ class XrayConfigBuilder {
       alpn.join(','),
       network: 'masque',
       echConfigList: q['ech'] ?? q['echConfigList'],
+      spiderX: q['spx'] ?? q['spiderX'],
     );
     _applyFinalMask(stream, q);
     return {
@@ -582,6 +583,7 @@ class XrayConfigBuilder {
     String? verifyName,
     String? network,
     String? echConfigList,
+    String? spiderX,
   }) {
     if (security == 'tls') {
       final tls = <String, dynamic>{'serverName': serverName};
