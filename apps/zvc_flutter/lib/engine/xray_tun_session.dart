@@ -82,6 +82,14 @@ class XrayTunSession {
         flush: true,
       );
       _configFile = file;
+      final validation = await Process.run(
+        executable,
+        ['run', '-test', '-c', file.path],
+        workingDirectory: directory.path,
+      );
+      if (validation.exitCode != 0) {
+        throw const FormatException('Xray rejected the generated TUN configuration');
+      }
       if (!Platform.isWindows) {
         final chmod = await Process.run('chmod', ['600', file.path]);
         if (chmod.exitCode != 0) {
