@@ -97,6 +97,16 @@ void main() {
     expect(peer['allowedIPs'], ['0.0.0.0/0', '::/0']);
   });
 
+  test('formats IPv6 WireGuard peer endpoints correctly', () {
+    final config = builder.build(
+      'wireguard://private-key@[2001:db8::1]:51820?publickey=server-public',
+      localPort: 10817,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    final peer = (((outbound['settings'] as Map)['peers'] as List).first as Map);
+    expect(peer['endpoint'], '[2001:db8::1]:51820');
+  });
+
   test('builds MASQUE CONNECT-IP outbound with TLS and HTTP/3', () {
     final config = builder.build(
       'masque://user:pass@masque.example:443?sni=masque.example&alpn=h3',
