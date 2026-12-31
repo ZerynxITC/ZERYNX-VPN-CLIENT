@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
-import androidx.activity.result.contract.ActivityResultContracts
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -16,18 +15,7 @@ class MainActivity : FlutterActivity() {
     private val channelName = "com.zerynx.zvc/vpn"
     private var pendingConfig: String? = null
     private var pendingResult: MethodChannel.Result? = null
-    private val vpnPermission = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val reply = pendingResult
-        pendingResult = null
-        if (result.resultCode == Activity.RESULT_OK) {
-            startVpn(pendingConfig ?: "", reply)
-        } else {
-            pendingConfig = null
-            reply?.error("VPN_PERMISSION_DENIED", "Android VPN permission was not granted", null)
-        }
-    }
+    private val vpnRequestCode = 4107
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -43,7 +31,7 @@ class MainActivity : FlutterActivity() {
                             if (prepare != null) {
                                 pendingConfig = config
                                 pendingResult = result
-                                vpnPermission.launch(prepare)
+                                startActivityForResult(prepare, vpnRequestCode)
                             } else {
                                 startVpn(config, result)
                             }
@@ -90,6 +78,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    @Deprecated("Activity result is used for Android's VPN consent dialog")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != vpnRequestCode) return
+        val reply = pendingResult
+        pendingResult = null
+        if (resultCode == Activity.RESULT_OK) {
+            startVpn(pendingConfig ?: "", reply)
+        } else {
+            pendingConfig = null
+            reply?.error("VPN_PERMISSION_DENIED", "Android VPN permission was not granted", null)
+        }
     }
 
     private fun startVpn(config: String, result: MethodChannel.Result?) {

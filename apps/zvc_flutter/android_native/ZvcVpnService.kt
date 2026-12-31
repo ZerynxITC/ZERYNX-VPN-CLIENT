@@ -46,6 +46,13 @@ class ZvcVpnService : VpnService() {
                 }
                 createNotificationChannel()
                 startForeground(42, buildNotification())
+                if (tunnelState == "starting") {
+                    tunnelError = "A VPN startup is already in progress"
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                if (tunnelState == "connected") stopTunnel()
+                tunnelState = "starting"
                 Thread({ startTunnel(config) }, "zvc-xray-start").start()
                 return START_NOT_STICKY
             }
@@ -54,7 +61,6 @@ class ZvcVpnService : VpnService() {
     }
 
     private fun startTunnel(config: String) {
-        if (tunnelState == "starting" || tunnelState == "connected") return
         tunnelState = "starting"
         tunnelError = null
         try {
