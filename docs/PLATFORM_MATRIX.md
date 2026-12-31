@@ -4,9 +4,10 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 
 ## Current implementation
 
-- Manual profile import and collection management are wired into the Flutter UI. Subscription metadata, URLs and raw profile material are stored through the encrypted platform secure-storage plugin. HTTPS subscriptions support bounded downloads (2 MiB), timeouts, redirect revalidation, refresh, enable/disable and deletion.
-- Standard WireGuard text configs and URI links are parsed into Xray WireGuard outbound profiles.
-- Desktop users can start an Xray process using a generated TUN inbound configuration. Startup validates the configuration with the pinned core, checks the local listener, and attempts end-to-end system-route exit-IP verification. This path is implemented in code but remains subject to CI/runtime validation on each OS and appropriate TUN privileges; it is not yet a verified production-ready tunnel on every desktop OS.
+- Manual profile import, local profile collection and HTTPS subscription management are wired into the Flutter UI. Subscription metadata, URLs and raw profile material are stored through encrypted platform secure storage. HTTPS downloads are bounded (2 MiB), time-limited, redirect-revalidated and support refresh, enable/disable and deletion.
+- Parsers and Xray outbound adapters cover VLESS, VMess, Trojan, Shadowsocks, Hysteria2, SOCKS, HTTP, WireGuard and MASQUE. WireGuard text/URI import preserves interface addresses, DNS, MTU, peer keys, keepalive, allowed IPs and reserved bytes.
+- Desktop Smart Connect ranks candidates after Xray-backed HTTPS probes. A successful probe is explicitly distinct from a live system tunnel.
+- Desktop connect now generates a native Xray TUN config, validates it with the pinned core before launch, configures IPv4/IPv6 routing, DoH DNS routing and private-LAN bypass, bootstraps the proxy endpoint through DoH, and compares system-route egress IP against the selected proxy egress before reporting connected. Windows uses WFP DNS leak protection; Linux uses systemd-resolved; macOS DNS settings are backed up, changed for the tunnel and restored on disconnect/recovery. These paths remain subject to CI and real-device validation, including elevated permissions and rollback tests.
 
 | Capability | Windows 10/11 | macOS | Linux | Android |
 |---|---|---|---|---|
@@ -15,11 +16,13 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 | Bounded endpoint TCP preflight | Implemented | Implemented | Implemented | Implemented |
 | Xray process bootstrap with pinned SHA-256 | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
 | Real HTTPS request through a local Xray proxy | Implemented in code; CI/runtime validation pending | Same | Same | Not supported |
-| OS-wide VPN/TUN connection | Implemented in code; runtime validation pending | Implemented in code; DNS rollback and runtime validation pending | Implemented in code; systemd-resolved/TUN permission validation pending | Not implemented |
-| Auto-connect and persistent profiles | Not implemented | Not implemented | Not implemented | Not implemented |
+| OS-wide VPN/TUN connection | Implemented in code; WFP/DNS/route runtime validation pending | Implemented in code; DNS backup/restore and route validation pending | Implemented in code; systemd-resolved and TUN permission validation pending | Not implemented |
+| Smart Connect | Implemented in code; runtime validation pending | Same | Same | Preflight only; cannot start VPN |
+| Persistent profiles/subscriptions | Implemented; import/refresh/enable/delete; advanced groups/export pending | Same | Same | Same |
+| Per-app routing / split tunnelling | Not implemented | Not implemented | Not implemented | Not implemented |
 | Per-app routing / split tunnelling | Not implemented | Not implemented | Not implemented | Not implemented |
 
-The desktop tunnel path now generates and validates an Xray TUN configuration, launches the core, and compares the direct system exit IP with the selected proxy exit IP before reporting connected. These checks are implemented but have not yet been confirmed by successful platform CI/runtime tests in this release candidate; do not treat the feature as production-verified until all OS-specific permission, route rollback, DNS restoration and leak tests pass. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel. WireGuard outbound JSON generation is implemented against the Xray schema, but live handshake verification remains pending.
+The desktop tunnel path generates a current-schema Xray TUN configuration, validates it with `xray run -test`, launches the core and compares system-route egress with the selected proxy egress before reporting connected. This is implemented but is not production-verified until all platform builds, real-device route/DNS rollback tests, kill-switch/leak tests and sleep/network-handover tests pass. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel. WireGuard and MASQUE outbound generation exists, but live handshake verification remains pending.
 
 ## Version 1.0 release gates
 
