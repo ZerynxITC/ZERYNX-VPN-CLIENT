@@ -37,11 +37,14 @@ jobs:
       - name: Generate native platform runners
         working-directory: apps/zvc_flutter
         run: flutter create --platforms=windows,macos,linux,android .
+      - name: Remove generated Flutter counter test
+        working-directory: apps/zvc_flutter
+        run: |
+          rm -f test/widget_test.dart
       - name: Install dependencies
         working-directory: apps/zvc_flutter
         run: flutter pub get
       - name: Analyze and test
-        if: matrix.platform == 'windows'
         working-directory: apps/zvc_flutter
         run: |
           flutter analyze
