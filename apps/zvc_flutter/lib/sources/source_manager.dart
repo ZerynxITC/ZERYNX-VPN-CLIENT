@@ -32,6 +32,11 @@ class SourceManager {
     't.me',
     'telegram.me',
     'cdn.jsdelivr.net',
+    // GitHub raw/release download redirects. Exact host matching is retained;
+    // arbitrary subdomains and user-controlled redirect targets remain blocked.
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+    'github-releases.githubusercontent.com',
   };
 
   Future<SourceResult> collect({List<SourceDefinition> sources = publicSources}) async {

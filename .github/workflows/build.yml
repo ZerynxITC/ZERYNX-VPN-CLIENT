@@ -92,6 +92,19 @@ jobs:
             "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
             cp "$APK" "ZVC-1.1.0-Android-$ABI.apk"
           done
+      - name: Install and launch Android APK on emulator
+        if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install apps/zvc_flutter/ZVC-1.1.0-Android-x86_64.apk
+            adb shell monkey -p com.zerynx.zvc 1
+            sleep 5
+            adb shell pidof com.zerynx.zvc
       - name: Install Inno Setup
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -116,6 +129,11 @@ jobs:
           $flutter = Join-Path $target 'flutter_windows.dll'
           $data = Join-Path $target 'data\flutter_assets'
           if (-not (Test-Path $exe) -or -not (Test-Path $flutter) -or -not (Test-Path $data)) { throw 'Installed application payload is incomplete.' }
+          $app = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 5
+          $app.Refresh()
+          if ($app.HasExited) { throw "Installed application exited during startup (code $($app.ExitCode))." }
+          Stop-Process -Id $app.Id -Force
           $uninstaller = Join-Path $target 'unins000.exe'
           if (-not (Test-Path $uninstaller)) { throw 'Uninstaller was not installed.' }
           Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru | Out-Null
@@ -140,4 +158,4 @@ jobs:
             ZVC-1.1.0-macOS.zip
             ZVC-1.1.0-Linux-x64.tar.gz
             apps/zvc_flutter/ZVC-1.1.0-Android-*.apk
-          if-no-files-found: ignore
+          if-no-files-found: error
