@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 /// Produces Xray-core JSON from common share-link formats. The connection URI
 /// contains credentials; callers must not log or persist it in diagnostics.
@@ -294,53 +295,60 @@ class XrayConfigBuilder {
 
   Map<String, dynamic> _wireguard(String raw) {
     final uri = _uriWithoutFragment(raw);
-    final query = uri.queryParameters;
+    final q = uri.queryParameters;
     final privateKey = Uri.decodeComponent(uri.userInfo);
-    final publicKey = query['publickey'] ?? query['publicKey'] ?? '';
-    if (privateKey.isEmpty || publicKey.isEmpty || uri.host.isEmpty) {
-      throw const FormatException('WireGuard requires private key, endpoint and public key');
+    final publicKey = q['publickey'] ?? q['publicKey'] ?? '';
+    if (privateKey.isEmpty || publicKey.isEmpty) {
+      throw const FormatException('WireGuard requires private and peer public keys');
     }
-    final addresses = (query['address'] ?? '10.0.0.2/32')
+    final endpointHost = uri.host.contains(':') ? '[${uri.host}]' : uri.host;
+    final allowedIPs = (q['allowedips'] ?? q['allowedIPs'] ?? '0.0.0.0/0,::/0')
         .split(',')
         .map((value) => value.trim())
         .where((value) => value.isNotEmpty)
         .toList();
-    final allowedIps = (query['allowedips'] ?? query['allowedIPs'] ?? '0.0.0.0/0,::/0')
+    final dns = (q['dns'] ?? '1.1.1.1,1.0.0.1,2606:4700:4700::1111,2606:4700:4700::1001')
         .split(',')
         .map((value) => value.trim())
-        .where((value) => value.isNotEmpty)
+        .where((value) => InternetAddress.tryParse(value) != null)
         .toList();
+    final address = (q['address'] ?? '10.0.0.1,fd59:7153:2388:b5fd::1')
+        .split(',')
+        .map((value) => value.trim().split('/').first)
+        .where((value) => InternetAddress.tryParse(value) != null)
+        .toList();
+    final reservedRaw = q['reserved'];
+    List<int>? reserved;
+    if (reservedRaw != null && reservedRaw.isNotEmpty) {
+      reserved = reservedRaw.split(',').map((value) => int.parse(value.trim())).toList();
+      if (reserved.length != 3 || reserved.any((value) => value < 0 || value > 255)) {
+        throw const FormatException('WireGuard reserved must contain three bytes');
+      }
+    }
+    final mtu = int.tryParse(q['mtu'] ?? '') ?? 1420;
+    if (mtu < 576 || mtu > 9000) {
+      throw const FormatException('WireGuard MTU is outside the supported range');
+    }
     final peer = <String, dynamic>{
-      'endpoint': '${uri.host.contains(':') ? '[${uri.host}]' : uri.host}:${_port(uri)}',
+      'endpoint': '$endpointHost:${_port(uri)}',
       'publicKey': publicKey,
-      'allowedIPs': allowedIps,
+      'allowedIPs': allowedIPs,
+      if ((q['presharedkey'] ?? q['preSharedKey'] ?? '').isNotEmpty)
+        'preSharedKey': q['presharedkey'] ?? q['preSharedKey'],
+      if ((int.tryParse(q['keepalive'] ?? q['persistentKeepalive'] ?? '') ?? 0) > 0)
+        'keepAlive': int.parse(q['keepalive'] ?? q['persistentKeepalive']!),
     };
-    final psk = query['presharedkey'] ?? query['preSharedKey'];
-    if (psk != null && psk.isNotEmpty) peer['preSharedKey'] = psk;
-    final keepAlive = int.tryParse(query['keepalive'] ?? '0') ?? 0;
-    if (keepAlive > 0) peer['keepAlive'] = keepAlive;
-    final reserved = query['reserved'];
-    final reservedBytes = reserved == null
-        ? const <int>[0, 0, 0]
-        : reserved.split(',').map((v) => int.tryParse(v.trim()) ?? -1).toList();
-    if (reservedBytes.length != 3 || reservedBytes.any((v) => v < 0 || v > 255)) {
-      throw const FormatException('WireGuard reserved must contain three bytes');
-    }
     return {
       'tag': 'proxy',
       'protocol': 'wireguard',
       'settings': {
         'secretKey': privateKey,
-        'address': addresses,
+        'address': address.isEmpty ? ['10.0.0.1'] : address,
         'peers': [peer],
-        'noKernelTun': true,
-        'mtu': int.tryParse(query['mtu'] ?? '1420') ?? 1420,
-        'reserved': reservedBytes,
-        'remoteDNS': (query['dns'] ?? '1.1.1.1,1.0.0.1')
-            .split(',')
-            .map((value) => value.trim())
-            .where((value) => value.isNotEmpty)
-            .toList(),
+        'mtu': mtu,
+        if (reserved != null) 'reserved': reserved,
+        'remoteDNS': dns.isEmpty ? ['1.1.1.1', '1.0.0.1'] : dns,
+        'noKernelTun': q['noKernelTun'] == 'true',
       },
     };
   }
