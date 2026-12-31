@@ -25,7 +25,7 @@ flutter run -d windows # or macos, linux, android
 ```
 
 ## Releases
-A successful `ZVC Build` run on `main` publishes a preview release only when its commit message explicitly contains `[release-ready]`. Beta publication is separately gated by `[beta]`. Android emulator smoke tests and both platform builds must pass before release automation runs. Signing/notarization credentials are not assumed; unsigned previews must be labelled as such.
+A successful `ZVC Build` run on `main` publishes a preview release only when its commit message explicitly contains `[release-ready]`. Beta publication is separately gated by `[beta]`. Android emulator smoke tests and both platform builds must pass before release automation runs. The hosted Android emulator boot allowance is 300 seconds to accommodate slower runners. Signing/notarization credentials are not assumed; unsigned previews must be labelled as such.
 
 ## Licensing
 See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Xray-core is GPL-3.0-only; corresponding source and all required notices must accompany distributed binaries. ZVC keeps its own product identity and does not claim ownership of third-party code or trademarks.
