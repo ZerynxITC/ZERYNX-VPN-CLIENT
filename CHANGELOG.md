@@ -11,6 +11,8 @@
 - Added balanced source/protocol probe batching to avoid spending the entire test budget on the first feed.
 - Added repeated HTTPS egress probes through Xray and calculate median response latency, success ratio, packet-loss estimate and stability.
 - Smart Connect shortlist is capped at 20 verified, de-duplicated endpoints; TCP-only reachability and failed protocol probes are excluded.
+- Added encrypted, device-local, per-network quality history using hashed network-interface identity and numeric measurements only; raw configuration URIs and credentials are never persisted in the history store.
+- Added tests for network-scoped history isolation and historical measurement blending.
 - Added ranker tests for unverified candidates, duplicate endpoints, shortlist limits and measured quality ordering.
 - Added parser tests for Telegram HTML posts and base64 subscription feeds.
 - Expanded source-catalog tests to cover the additional collectors, HTTPS-only endpoints and unique source identifiers.
