@@ -20,7 +20,6 @@ This matrix is intentionally evidence-based. A feature is not marked complete be
 | Smart Connect | Implemented in code; runtime validation pending | Same | Same | Preflight only; cannot start VPN |
 | Persistent profiles/subscriptions | Implemented; import/refresh/enable/delete; advanced groups/export pending | Same | Same | Same |
 | Per-app routing / split tunnelling | Not implemented | Not implemented | Not implemented | Not implemented |
-| Per-app routing / split tunnelling | Not implemented | Not implemented | Not implemented | Not implemented |
 
 The desktop tunnel path generates a current-schema Xray TUN configuration, validates it with `xray run -test`, launches the core and compares system-route egress with the selected proxy egress before reporting connected. This is implemented but is not production-verified until all platform builds, real-device route/DNS rollback tests, kill-switch/leak tests and sleep/network-handover tests pass. Android currently performs endpoint reachability checks only; it must never present those checks as a verified tunnel. WireGuard and MASQUE outbound generation exists, but live handshake verification remains pending.
 
