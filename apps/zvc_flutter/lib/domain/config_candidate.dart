@@ -10,6 +10,8 @@ class ConfigCandidate {
     this.port,
     this.name,
     this.countryCode,
+    this.exitIp,
+    this.exitColo,
     this.latencyMs,
     this.downloadMbps,
     this.packetLossPercent,
@@ -29,6 +31,9 @@ class ConfigCandidate {
   final int? port;
   final String? name;
   final String? countryCode;
+  /// Exit address observed through the proxy, never the user's local address.
+  final String? exitIp;
+  final String? exitColo;
   final double? latencyMs;
   final double? downloadMbps;
   final double? packetLossPercent;
@@ -41,6 +46,9 @@ class ConfigCandidate {
 
   ConfigCandidate copyWith({
     String? rawUri,
+    String? countryCode,
+    String? exitIp,
+    String? exitColo,
     double? latencyMs,
     double? downloadMbps,
     double? packetLossPercent,
@@ -58,7 +66,9 @@ class ConfigCandidate {
         host: host,
         port: port,
         name: name,
-        countryCode: countryCode,
+        countryCode: countryCode ?? this.countryCode,
+        exitIp: exitIp ?? this.exitIp,
+        exitColo: exitColo ?? this.exitColo,
         latencyMs: latencyMs ?? this.latencyMs,
         downloadMbps: downloadMbps ?? this.downloadMbps,
         packetLossPercent: packetLossPercent ?? this.packetLossPercent,
