@@ -13,6 +13,7 @@ class ConfigCandidate {
     this.latencyMs,
     this.downloadMbps,
     this.packetLossPercent,
+    this.probeFailurePercent,
     this.successRate,
     this.stability,
     this.lastTestedAt,
@@ -31,6 +32,8 @@ class ConfigCandidate {
   final double? latencyMs;
   final double? downloadMbps;
   final double? packetLossPercent;
+  /// Fraction of independent HTTPS probe endpoints that failed (not ICMP packet loss).
+  final double? probeFailurePercent;
   final double? successRate;
   final double? stability;
   final DateTime? lastTestedAt;
@@ -41,6 +44,7 @@ class ConfigCandidate {
     double? latencyMs,
     double? downloadMbps,
     double? packetLossPercent,
+    double? probeFailurePercent,
     double? successRate,
     double? stability,
     DateTime? lastTestedAt,
@@ -58,6 +62,7 @@ class ConfigCandidate {
         latencyMs: latencyMs ?? this.latencyMs,
         downloadMbps: downloadMbps ?? this.downloadMbps,
         packetLossPercent: packetLossPercent ?? this.packetLossPercent,
+        probeFailurePercent: probeFailurePercent ?? this.probeFailurePercent,
         successRate: successRate ?? this.successRate,
         stability: stability ?? this.stability,
         lastTestedAt: lastTestedAt ?? this.lastTestedAt,
