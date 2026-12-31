@@ -82,6 +82,8 @@ class ZvcVpnService : VpnService() {
                 .addAddress("10.111.0.1", 30)
                 .addRoute("0.0.0.0", 0)
                 .addDnsServer("1.1.1.1")
+                .addDnsServer("2606:4700:4700::1111")
+                .addDnsServer("2606:4700:4700::1001")
                 .addAddress("fd00:7a76:63::1", 126)
                 .addRoute("::", 0)
                 .addDisallowedApplication(packageName)
