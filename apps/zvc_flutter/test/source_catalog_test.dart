@@ -3,12 +3,17 @@ import 'package:zvc/sources/source_catalog.dart';
 
 void main() {
   group('public source catalog', () {
-    test('includes Derafsh aggregate feed and tracked Telegram sources', () {
+    test('includes Derafsh, Telegram, and expanded collector feeds', () {
       final ids = publicSources.map((source) => source.id).toSet();
       expect(ids, contains('derafsh-tested-feed'));
       expect(ids, contains('telegram-daily-configs'));
       expect(ids, contains('telegram-patt-channel'));
-      expect(ids.length, greaterThanOrEqualTo(35));
+      expect(ids, contains('idolvpn-mix'));
+      expect(ids, contains('3inker-all-not-ru'));
+      expect(ids, contains('mohamadfg-wireguard'));
+      expect(ids, contains('v2hive-vless'));
+      expect(ids, contains('milad-config-collector-iran'));
+      expect(ids.length, greaterThanOrEqualTo(50));
     });
 
     test('Derafsh manifest contributes only accepted, active, safe channel handles', () {
