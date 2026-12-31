@@ -644,6 +644,9 @@ class XrayConfigBuilder {
       stream['security'] = 'tls';
       stream['tlsSettings'] = tls;
     } else if (security == 'reality') {
+      if ((publicKey ?? '').isEmpty || serverName.isEmpty) {
+        throw const FormatException('REALITY requires a public key and server name');
+      }
       final reality = <String, dynamic>{
         'show': false,
         'serverName': serverName,
@@ -654,8 +657,10 @@ class XrayConfigBuilder {
       if ((spiderX ?? '').isNotEmpty) reality['spiderX'] = spiderX;
       stream['security'] = 'reality';
       stream['realitySettings'] = reality;
-    } else {
+    } else if (security == 'none' || security.isEmpty) {
       stream['security'] = 'none';
+    } else {
+      throw FormatException('Unsupported Xray security mode: $security');
     }
   }
 
