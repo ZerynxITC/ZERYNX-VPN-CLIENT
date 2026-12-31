@@ -24,7 +24,13 @@ class TcpReachabilityProbe {
     try {
       if (port < 1 || port > 65535) throw const SocketException('Invalid port');
       final addresses = await InternetAddress.lookup(host).timeout(timeout);
-      final address = addresses.where(_isPublicAddress).firstOrNull;
+      InternetAddress? address;
+      for (final candidate in addresses) {
+        if (_isPublicAddress(candidate)) {
+          address = candidate;
+          break;
+        }
+      }
       if (address == null) throw const SocketException('No public address');
       final socket = await Socket.connect(address, port, timeout: timeout);
       watch.stop();
@@ -32,7 +38,7 @@ class TcpReachabilityProbe {
       return TcpProbeResult(
         host: host,
         port: port,
-        latencyMs: max(0, watch.elapsedMicroseconds / 1000),
+        latencyMs: max(0.0, watch.elapsedMicroseconds / 1000),
         reachable: true,
       );
     } catch (_) {
