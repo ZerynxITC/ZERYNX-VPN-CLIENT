@@ -168,6 +168,12 @@ class XrayBenchmarkEngine {
       final config = _builder.build(candidate.rawUri!, localPort: port);
       configFile = File('${directory.path}/probe-$port.json');
       await configFile.writeAsString(jsonEncode(config), flush: true);
+      if (!Platform.isWindows) {
+        final chmod = await Process.run('chmod', ['600', configFile.path]);
+        if (chmod.exitCode != 0) {
+          throw ProcessException('chmod', ['600', configFile.path], 'secure probe config permissions failed');
+        }
+      }
       final validation = await Process.run(
         executable,
         ['run', '-test', '-c', configFile.path],
