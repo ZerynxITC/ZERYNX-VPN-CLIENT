@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../domain/config_candidate.dart';
+import '../app_preferences.dart';
 import 'subscription_repository.dart';
 
 class SubscriptionPage extends StatefulWidget {
@@ -60,7 +61,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               children: [
                 TextFormField(
                   controller: nameController,
-                  decoration: const InputDecoration(labelText: zvcText(dialogContext, 'Subscription name')),
+                  decoration: InputDecoration(labelText: zvcText(dialogContext, 'Subscription name')),
                   validator: (value) =>
                       (value == null || value.trim().isEmpty) ? 'Name is required' : null,
                 ),
@@ -68,7 +69,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 TextFormField(
                   controller: urlController,
                   keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(labelText: zvcText(dialogContext, 'HTTPS URL')),
+                  decoration: InputDecoration(labelText: zvcText(dialogContext, 'HTTPS URL')),
                   validator: (value) {
                     final uri = Uri.tryParse(value?.trim() ?? '');
                     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
@@ -149,7 +150,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   controller: contentController,
                   minLines: 6,
                   maxLines: 12,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: zvcText(dialogContext, 'Paste links or WireGuard configuration'),
                     alignLabelWithHint: true,
                     border: OutlineInputBorder(),
