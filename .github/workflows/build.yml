@@ -73,20 +73,24 @@ jobs:
         if: matrix.platform == 'android'
         working-directory: apps/zvc_flutter
         run: flutter build apk --release
+      - name: Package Android
+        if: matrix.platform == 'android'
+        working-directory: apps/zvc_flutter
+        run: cp build/app/outputs/flutter-apk/app-release.apk ZVC-1.0.0-Android.apk
       - name: Package Windows
         if: matrix.platform == 'windows'
         shell: pwsh
-        run: Compress-Archive -Path "apps/zvc_flutter/build/windows/x64/runner/Release/*" -DestinationPath "ZVC-Windows-x64.zip"
+        run: Compress-Archive -Path "apps/zvc_flutter/build/windows/x64/runner/Release/*" -DestinationPath "ZVC-1.0.0-Windows-x64.zip"
       - name: Package macOS
         if: matrix.platform == 'macos'
-        run: ditto -c -k --sequesterRsrc --keepParent apps/zvc_flutter/build/macos/Build/Products/Release/zvc.app ZVC-macOS.zip
+        run: ditto -c -k --sequesterRsrc --keepParent apps/zvc_flutter/build/macos/Build/Products/Release/zvc.app ZVC-1.0.0-macOS.zip
       - name: Package Linux
         if: matrix.platform == 'linux'
-        run: tar -czf ZVC-Linux-x64.tar.gz -C apps/zvc_flutter/build/linux/x64/release/bundle .
+        run: tar -czf ZVC-1.0.0-Linux-x64.tar.gz -C apps/zvc_flutter/build/linux/x64/release/bundle .
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZVC-${{ matrix.platform }}
+          name: ZVC-1.0.0-${{ matrix.platform }}
           path: |
             ZVC-Windows-x64.zip
             ZVC-macOS.zip
