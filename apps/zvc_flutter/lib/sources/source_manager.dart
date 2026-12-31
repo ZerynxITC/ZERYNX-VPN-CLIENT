@@ -24,6 +24,8 @@ class SourceManager {
   final HttpClient _client;
   final ConfigParser _parser;
   static const int _maxBytes = 2 * 1024 * 1024;
+  static const String _derafshChannelManifest =
+      'https://raw.githubusercontent.com/Mehinator/Derafsh/main/derafsh_channels.json';
   static const Set<String> _allowedHosts = {
     'raw.githubusercontent.com',
     'github.com',
@@ -36,7 +38,19 @@ class SourceManager {
     final all = <String, ConfigCandidate>{};
     var ok = 0;
     var failed = 0;
-    final queue = List<SourceDefinition>.from(sources);
+    final expandedSources = List<SourceDefinition>.from(sources);
+    try {
+      final manifestText = await _download(_derafshChannelManifest);
+      final dynamicChannels = parseDerafshChannelManifest(manifestText);
+      final knownUrls = expandedSources.map((source) => source.url.toLowerCase()).toSet();
+      expandedSources.addAll(
+        dynamicChannels.where((source) => knownUrls.add(source.url.toLowerCase())),
+      );
+    } catch (_) {
+      // Keep the curated built-in catalog usable if the optional manifest is unavailable.
+      failed++;
+    }
+    final queue = List<SourceDefinition>.from(expandedSources);
     Future<void> worker() async {
       while (queue.isNotEmpty) {
         final source = queue.removeAt(0);
