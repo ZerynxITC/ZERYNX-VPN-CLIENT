@@ -69,8 +69,9 @@ jobs:
           $manifest = 'windows/runner/runner.exe.manifest'
           if (-not (Test-Path $manifest)) { throw 'Generated Windows application manifest is missing.' }
           $content = Get-Content -Raw $manifest
-          $updated = [regex]::Replace($content, '<requestedExecutionLevel\s+level="[^"]+"\s+uiAccess="[^"]+"\s*/>', '<requestedExecutionLevel level="requireAdministrator" uiAccess="false" />')
-          if ($updated -eq $content) { throw 'Could not set Windows VPN elevation manifest.' }
+          $pattern = '(<requestedExecutionLevel\b[^>]*\blevel=")[^"]+(")'
+          $updated = [regex]::Replace($content, $pattern, '$1requireAdministrator$2', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+          if ($updated -eq $content -or $updated -notmatch 'requireAdministrator') { throw 'Could not set Windows VPN elevation manifest.' }
           Set-Content -Path $manifest -Value $updated -NoNewline
       - name: Remove generated Flutter counter test (Unix)
         if: runner.os != 'Windows'

@@ -57,7 +57,7 @@ class MainActivity : FlutterActivity() {
                             Thread({
                                 try {
                                     Seq.setContext(applicationContext)
-                                    Libv2ray.initCoreEnv(filesDir.absolutePath, BuildConfig.APPLICATION_ID)
+                                    Libv2ray.initCoreEnv(filesDir.absolutePath, packageName)
                                     val batch = UUID.randomUUID().toString()
                                     val latency = Libv2ray.measureOutboundDelayInBatch(
                                         batch,

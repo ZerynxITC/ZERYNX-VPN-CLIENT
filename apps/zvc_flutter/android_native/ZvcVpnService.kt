@@ -65,7 +65,7 @@ class ZvcVpnService : VpnService() {
         tunnelError = null
         try {
             Seq.setContext(applicationContext)
-            Libv2ray.initCoreEnv(filesDir.absolutePath, BuildConfig.APPLICATION_ID)
+            Libv2ray.initCoreEnv(filesDir.absolutePath, packageName)
             val builder = Builder()
                 .setSession("ZERYNX VPN")
                 .setMtu(1420)
