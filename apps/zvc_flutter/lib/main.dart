@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'benchmark/tcp_probe.dart';
 import 'domain/candidate_ranker.dart';
 import 'domain/config_candidate.dart';
