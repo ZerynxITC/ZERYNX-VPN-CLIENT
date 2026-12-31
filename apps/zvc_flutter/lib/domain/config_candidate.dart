@@ -5,6 +5,11 @@ class ConfigCandidate {
     required this.id,
     required this.protocol,
     required this.sourceId,
+    this.rawUri,
+    this.host,
+    this.port,
+    this.name,
+    this.countryCode,
     this.latencyMs,
     this.downloadMbps,
     this.packetLossPercent,
@@ -12,9 +17,16 @@ class ConfigCandidate {
     this.stability,
     this.lastTestedAt,
   });
+
   final String id;
   final CandidateProtocol protocol;
   final String sourceId;
+  /// Secret-bearing connection URI. Never include this value in logs or analytics.
+  final String? rawUri;
+  final String? host;
+  final int? port;
+  final String? name;
+  final String? countryCode;
   final double? latencyMs;
   final double? downloadMbps;
   final double? packetLossPercent;
