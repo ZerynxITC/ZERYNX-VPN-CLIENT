@@ -374,16 +374,17 @@ class _DashboardPageState extends State<DashboardPage> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                  c.latencyMs == null
-                                      ? 'OFFLINE'
-                                      : '${c.latencyMs!.toStringAsFixed(0)} ms',
-                                  style: TextStyle(
-                                    color: c.latencyMs == null
-                                        ? const Color(0xFF718096)
-                                        : const Color(0xFF55E6D0),
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 11,
-                                  ),
+                                      c.latencyMs == null
+                                          ? 'OFFLINE'
+                                          : '${c.latencyMs!.toStringAsFixed(0)} ms',
+                                      style: TextStyle(
+                                        color: c.latencyMs == null
+                                            ? const Color(0xFF718096)
+                                            : const Color(0xFF55E6D0),
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11,
+                                      ),
+                                    ),
                                     IconButton(
                                       tooltip: 'Connect using local proxy',
                                       onPressed: _busy ? null : () => _connectCandidate(c),
