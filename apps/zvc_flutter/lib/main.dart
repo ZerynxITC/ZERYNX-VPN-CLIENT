@@ -358,8 +358,8 @@ class _DashboardPageState extends State<DashboardPage> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Row(children: [
-                    Text('BEST REACHABLE CANDIDATES',
+                  Row(children: [
+                    const Text('BEST REACHABLE CANDIDATES',
                         style: TextStyle(
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.1,
