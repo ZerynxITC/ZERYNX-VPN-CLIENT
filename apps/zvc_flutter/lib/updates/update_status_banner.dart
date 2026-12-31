@@ -34,7 +34,7 @@ class _UpdateStatusBannerState extends State<UpdateStatusBanner> {
     }
 
     final response = await http.get(
-      Uri.parse('https://api.github.com/repos/ZerynxITC/ZERYNX-VPN-CLIENT/releases/latest'),
+      Uri.parse('https://api.github.com/repos/ZerynxITC/ZERYNX-VPN-CLIENT/releases?per_page=30'),
       headers: const {
         'Accept': 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
@@ -44,30 +44,39 @@ class _UpdateStatusBannerState extends State<UpdateStatusBanner> {
     if (response.statusCode != 200) {
       throw HttpException('GitHub release check returned HTTP ${response.statusCode}');
     }
-    final release = jsonDecode(response.body) as Map<String, dynamic>;
-    final tag = (release['tag_name'] as String? ?? '').replaceFirst(RegExp(r'^v'), '');
-    final assets = (release['assets'] as List<dynamic>? ?? const [])
+    final releases = (jsonDecode(response.body) as List<dynamic>)
         .whereType<Map<String, dynamic>>()
-        .toList();
-    final asset = assets.where((item) {
-      final name = (item['name'] as String? ?? '').toLowerCase();
-      return name.contains(platform.toLowerCase()) &&
-          (name.endsWith('.zip') || name.endsWith('.apk') || name.endsWith('.exe'));
-    }).cast<Map<String, dynamic>?>().firstWhere(
-      (item) => item != null,
-      orElse: () => null,
-    );
-    if (tag.isEmpty || asset == null) {
-      throw const FormatException('No compatible platform release asset found.');
-    }
+        .where((release) => release['draft'] != true && release['prerelease'] != true)
+        .map((release) {
+          final tag = (release['tag_name'] as String? ?? '').replaceFirst(RegExp(r'^v'), '');
+          final assets = (release['assets'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          final asset = assets.where((item) {
+            final name = (item['name'] as String? ?? '').toLowerCase();
+            return name.contains(platform.toLowerCase()) &&
+                (name.endsWith('.zip') || name.endsWith('.apk') || name.endsWith('.exe'));
+          }).cast<Map<String, dynamic>?>().firstWhere(
+            (item) => item != null,
+            orElse: () => null,
+          );
+          return (release: release, tag: tag, asset: asset);
+        })
+        .where((item) => item.tag.isNotEmpty && item.asset != null)
+        .toList()
+      ..sort((a, b) => _compareVersions(b.tag, a.tag));
 
-    final comparison = _compareVersions(tag, info.version);
+    if (releases.isEmpty) {
+      throw FormatException('No published release asset found for $platform.');
+    }
+    final latest = releases.first;
+    final comparison = _compareVersions(latest.tag, info.version);
     return _ReleaseStatus(
       installedVersion: info.version,
-      latestVersion: tag,
+      latestVersion: latest.tag,
       platform: platform,
-      downloadUrl: asset['browser_download_url'] as String?,
-      releaseUrl: release['html_url'] as String?,
+      downloadUrl: latest.asset!['browser_download_url'] as String?,
+      releaseUrl: latest.release['html_url'] as String?,
       isUpdateAvailable: comparison > 0,
       isNewerBuild: comparison < 0,
     );
