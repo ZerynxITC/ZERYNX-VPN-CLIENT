@@ -1,5 +1,6 @@
 name: Publish ZERYNX VPN Client v1.1.0
 
+# Publishes the already-verified build artifacts; no rebuild is required.
 on:
   push:
     branches: [main]
