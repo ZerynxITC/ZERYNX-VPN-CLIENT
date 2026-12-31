@@ -221,7 +221,8 @@ class XrayBenchmarkEngine {
             final ip = fields['ip'];
             if (ip != null && InternetAddress.tryParse(ip) != null) observedExitIp = ip;
             final country = fields['loc'];
-            if (country != null && RegExp(r'^[A-Z]{2}
+            if (country != null && RegExp(r'^[A-Z]{2}$').hasMatch(country)) observedCountry = country;
+            observedColo = fields['colo'];
             probeSuccesses++;
             probeLatencies.add(probeWatch.elapsedMicroseconds / 1000);
           }
