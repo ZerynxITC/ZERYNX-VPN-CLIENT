@@ -118,4 +118,36 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('parses standard subscription usage and expiry headers', () {
+    final usage = SubscriptionUsage.fromHeader(
+      'upload=1048576; download=2097152; total=10485760; expire=1893456000',
+    );
+    expect(usage.uploadBytes, 1048576);
+    expect(usage.downloadBytes, 2097152);
+    expect(usage.totalBytes, 10485760);
+    expect(usage.expiresAt, DateTime.fromMillisecondsSinceEpoch(1893456000000, isUtc: true));
+  });
+
+  test('persists subscription usage and exports original content', () async {
+    const text = 'vless://00000000-0000-0000-0000-000000000001@edge.example:443';
+    final entry = await repository.addRemote(
+      name: 'Usage',
+      url: 'https://example.com/sub',
+    );
+    await repository.storeDownloadedContent(
+      entry.id,
+      text,
+      usage: const SubscriptionUsage(
+        uploadBytes: 100,
+        downloadBytes: 900,
+        totalBytes: 5000,
+      ),
+    );
+    final saved = (await repository.list()).single;
+    expect(saved.uploadBytes, 100);
+    expect(saved.downloadBytes, 900);
+    expect(saved.totalBytes, 5000);
+    expect(await repository.exportText(entry.id), text);
+  });
 }
