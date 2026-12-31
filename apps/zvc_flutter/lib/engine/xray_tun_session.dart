@@ -28,6 +28,7 @@ class XrayTunSession {
   int? _proxyPort;
   XrayTunnelState state = XrayTunnelState.disconnected;
   String? lastError;
+  String? verifiedExitIp;
 
   bool get isConnected =>
       state == XrayTunnelState.connected && _process != null;
@@ -119,6 +120,7 @@ class XrayTunSession {
           'System-route verification failed. The device exit IP did not match the selected proxy exit.',
         );
       }
+      verifiedExitIp = routedIp;
       state = XrayTunnelState.connected;
     } catch (error) {
       lastError = error.toString();
@@ -177,6 +179,7 @@ class XrayTunSession {
     await _stopProcess();
     state = XrayTunnelState.disconnected;
     lastError = null;
+    verifiedExitIp = null;
   }
 
   Future<void> _stopProcess() async {
