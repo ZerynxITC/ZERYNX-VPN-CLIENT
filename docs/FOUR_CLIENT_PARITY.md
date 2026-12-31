@@ -42,7 +42,12 @@ Acceptance: fixture-based parser tests, redirect/size/timeout tests, source heal
 
 ## Derafsh connection intelligence
 
-- [x] Candidate normalization, de-duplication and measured ranking foundation.
+- [x] Candidate normalization, exact-URI de-duplication and measured ranking foundation.
+- [x] Balanced source/protocol probe batching so the first feed cannot consume the entire test budget.
+- [x] Repeated HTTPS egress probes with median response latency, probe success ratio, loss estimate and jitter-derived stability score.
+- [x] Compact top-20 verified shortlist; TCP-only and failed candidates cannot enter desktop Smart Connect.
+- [ ] Canonical server identity across renamed/reordered share links and multi-source backend deduplication.
+- [ ] Longitudinal stability history and per-network learning; current measurements are still session-local.
 - [ ] Real protocol handshake, sustained throughput, packet-loss and stability measurements on every supported platform.
 - [ ] Persistent test history per profile and network fingerprint.
 - [ ] Bounded standby probes and bandwidth budget controls.
@@ -54,6 +59,8 @@ Acceptance: fixture-based parser tests, redirect/size/timeout tests, source heal
 Acceptance: deterministic ranker tests, failover simulation, network handover, bandwidth caps and device-level leak/rollback tests.
 
 ## ArasClient profile and subscription workflows
+
+Reference baseline: `ArasTey/ArasClient` v2.0.0, GPL-3.0. Its handbook/README documents Smart Connect, batch import, subscription metadata, protected profiles, `.arasc`, WebDAV, Aether, AmneziaWG and helper-process lifecycle.
 
 - [x] Encrypted local profile/subscription storage.
 - [x] HTTPS subscription fetch and traffic/expiry metadata parsing.
@@ -71,6 +78,8 @@ Acceptance: migration, archive-bomb/path-traversal, cryptographic-vector, author
 
 ## PattNG Android foundation
 
+Reference baseline: `patterniha/PattNG` (`my-releases`, release line 2.4.9-P88), GPL-3.0.
+
 - [ ] Native Android VpnService and TUN file-descriptor integration.
 - [ ] Foreground service, persistent notification, revoke/stop handling and deterministic teardown.
 - [ ] Boot/reconnect, always-on VPN and process-death recovery.
@@ -82,6 +91,8 @@ Acceptance: migration, archive-bomb/path-traversal, cryptographic-vector, author
 Acceptance: supported Android API/ABI matrix, emulator and physical-device tests, permission-denial/process-death tests, leak tests and handover tests.
 
 ## PattN desktop foundation
+
+Reference baseline: `patterniha/PattN` (`my-releases`, release line 8.0.7-P57), GPL-3.0.
 
 - [x] Xray configuration generation and desktop TUN session implementation.
 - [ ] Real-device verification of Windows WFP/Wintun, macOS Network Extension and Linux TUN/Polkit/systemd lifecycle.
