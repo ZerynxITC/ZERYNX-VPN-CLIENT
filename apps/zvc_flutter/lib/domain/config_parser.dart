@@ -8,7 +8,7 @@ import 'config_candidate.dart';
 /// Full URI values are retained only in memory for later engine integration.
 class ConfigParser {
   static final _uriPattern = RegExp(
-    r'(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic)://[^\s"\'<>]+',
+    r"""(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic)://[^\\s"'<>]+""",
     caseSensitive: false,
   );
 
