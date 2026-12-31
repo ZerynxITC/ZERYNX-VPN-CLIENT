@@ -37,7 +37,7 @@ jobs:
         run: flutter config --enable-${{ matrix.platform }}-desktop
       - name: Generate native platform runners
         working-directory: apps/zvc_flutter
-        run: flutter create --platforms=windows,macos,linux,android .
+        run: flutter create --org com.zerynx --project-name zvc --platforms=windows,macos,linux,android .
       - name: Remove generated Flutter counter test (Unix)
         if: runner.os != 'Windows'
         working-directory: apps/zvc_flutter
