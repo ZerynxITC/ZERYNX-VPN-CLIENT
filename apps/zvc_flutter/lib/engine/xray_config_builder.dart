@@ -11,6 +11,8 @@ class XrayConfigBuilder {
       'trojan' => _trojan(rawUri),
       'ss' => _shadowsocks(rawUri),
       'hy2' || 'hysteria2' => _hysteria2(rawUri),
+      'socks' || 'socks5' => _socks(rawUri),
+      'http' || 'https' => _httpProxy(rawUri),
       _ => throw FormatException('Unsupported Xray protocol: $scheme'),
     };
     return {
@@ -130,6 +132,70 @@ class XrayConfigBuilder {
         'password': userInfo.substring(separator + 1),
       },
     };
+  }
+
+  Map<String, dynamic> _socks(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    final userInfo = Uri.decodeComponent(uri.userInfo);
+    final users = <Map<String, dynamic>>[];
+    if (userInfo.isNotEmpty) {
+      final separator = userInfo.indexOf(':');
+      if (separator < 1) {
+        throw const FormatException('Invalid SOCKS credentials');
+      }
+      users.add({
+        'user': userInfo.substring(0, separator),
+        'pass': userInfo.substring(separator + 1),
+      });
+    }
+    return {
+      'tag': 'proxy',
+      'protocol': 'socks',
+      'settings': {
+        'servers': [
+          {
+            'address': uri.host,
+            'port': _port(uri),
+            if (users.isNotEmpty) 'users': users,
+          }
+        ],
+      },
+    };
+  }
+
+  Map<String, dynamic> _httpProxy(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    final userInfo = Uri.decodeComponent(uri.userInfo);
+    final users = <Map<String, dynamic>>[];
+    if (userInfo.isNotEmpty) {
+      final separator = userInfo.indexOf(':');
+      if (separator < 1) {
+        throw const FormatException('Invalid HTTP proxy credentials');
+      }
+      users.add({
+        'user': userInfo.substring(0, separator),
+        'pass': userInfo.substring(separator + 1),
+      });
+    }
+    final outbound = <String, dynamic>{
+      'tag': 'proxy',
+      'protocol': 'http',
+      'settings': {
+        'servers': [
+          {
+            'address': uri.host,
+            'port': _port(uri),
+            if (users.isNotEmpty) 'users': users,
+          }
+        ],
+      },
+    };
+    if (uri.scheme.toLowerCase() == 'https') {
+      final stream = <String, dynamic>{'network': 'tcp'};
+      _secure(stream, 'tls', uri.host, null, null, null, null, null);
+      outbound['streamSettings'] = stream;
+    }
+    return outbound;
   }
 
   Map<String, dynamic> _hysteria2(String raw) {
