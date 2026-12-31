@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'config_candidate.dart';
 
 class RankedCandidate {
@@ -37,14 +39,26 @@ class CandidateRanker {
     final selected = <RankedCandidate>[];
     final seenEndpoints = <String>{};
     final perProtocol = <String, int>{};
+    final perExit = <String, int>{};
+    final perExitGroup = <String, int>{};
+    final perCountry = <String, int>{};
     for (final item in ranked) {
       final c = item.candidate;
       final endpoint = c.protocol.name + '|' +
           (c.host?.toLowerCase() ?? '') + ':' + (c.port ?? 0).toString();
-      if (endpoint == ':0' || !seenEndpoints.add(endpoint)) continue;
+      if (endpoint.endsWith(':0') || !seenEndpoints.add(endpoint)) continue;
       final protocol = c.protocol.name;
       if ((perProtocol[protocol] ?? 0) >= 8) continue;
+      final exit = c.exitIp ?? endpoint;
+      if ((perExit[exit] ?? 0) >= 2) continue;
+      final exitGroup = _exitGroup(exit);
+      if (exitGroup != null && (perExitGroup[exitGroup] ?? 0) >= 3) continue;
+      final country = c.countryCode ?? '';
+      if (country.isNotEmpty && (perCountry[country] ?? 0) >= 6) continue;
       perProtocol[protocol] = (perProtocol[protocol] ?? 0) + 1;
+      perExit[exit] = (perExit[exit] ?? 0) + 1;
+      if (exitGroup != null) perExitGroup[exitGroup] = (perExitGroup[exitGroup] ?? 0) + 1;
+      if (country.isNotEmpty) perCountry[country] = (perCountry[country] ?? 0) + 1;
       selected.add(item);
       if (selected.length >= limit) break;
     }
@@ -74,6 +88,16 @@ class CandidateRanker {
       }
     }
     return (value * 100).clamp(0, 100).toDouble();
+  }
+
+  String? _exitGroup(String address) {
+    final parsed = InternetAddress.tryParse(address);
+    if (parsed == null) return null;
+    final bytes = parsed.rawAddress;
+    if (parsed.type == InternetAddressType.IPv4) {
+      return 'v4:' + bytes.take(3).join('.');
+    }
+    return 'v6:' + bytes.take(6).map((value) => value.toRadixString(16)).join(':');
   }
 
   double _linear(double v, double min, double max) =>
