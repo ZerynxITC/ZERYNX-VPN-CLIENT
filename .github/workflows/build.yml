@@ -19,7 +19,7 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             platform: android
     runs-on: ${{ matrix.os }}
     steps:
@@ -139,6 +139,18 @@ jobs:
             "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
             cp "$APK" "ZVC-1.2.0-Android-$ABI.apk"
           done
+      - name: Verify Android emulator hardware acceleration
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo 'KVM device is unavailable on this runner; refusing a guaranteed emulator boot timeout.'
+            exit 1
+          fi
+          sudo chmod 666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          echo 'KVM is accessible; Android x86_64 emulator can use hardware acceleration.'
       - name: Install and launch Android APK on emulator
         if: matrix.platform == 'android'
         timeout-minutes: 15
