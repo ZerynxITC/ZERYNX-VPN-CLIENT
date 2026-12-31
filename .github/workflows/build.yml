@@ -44,6 +44,15 @@ jobs:
           key: zvc-${{ runner.os }}-android-${{ hashFiles('apps/zvc_flutter/pubspec.lock', 'apps/zvc_flutter/android/gradle/wrapper/gradle-wrapper.properties', 'apps/zvc_flutter/android/settings.gradle*', 'apps/zvc_flutter/android/build.gradle*', 'apps/zvc_flutter/android/app/build.gradle*') }}
           restore-keys: |
             zvc-${{ runner.os }}-android-
+      - name: Enable Gradle build cache
+        if: matrix.platform == 'android'
+        working-directory: apps/zvc_flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          touch android/gradle.properties
+          grep -qxF 'org.gradle.caching=true' android/gradle.properties || echo 'org.gradle.caching=true' >> android/gradle.properties
+          grep -qxF 'org.gradle.parallel=true' android/gradle.properties || echo 'org.gradle.parallel=true' >> android/gradle.properties
       - name: Install pinned Android Xray core
         if: matrix.platform == 'android'
         working-directory: apps/zvc_flutter
@@ -58,184 +67,6 @@ jobs:
           cp android_native/MainActivity.kt android/app/src/main/kotlin/com/zerynx/zvc/MainActivity.kt
           cp android_native/ZvcVpnService.kt android/app/src/main/kotlin/com/zerynx/zvc/ZvcVpnService.kt
           cp android_native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
-          if ! grep -q '^org.gradle.caching=true          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/build.gradle.kts")
-          s = p.read_text()
-          dependency = 'implementation(files("libs/libv2ray.aar"))'
-          if dependency not in s:
-              s += '\ndependencies {\n    ' + dependency + '\n}\n'
-          min_sdk = "minSdk = flutter.minSdkVersion"
-          if min_sdk in s:
-              s = s.replace(min_sdk, "minSdk = 29", 1)
-          elif "minSdk = 29" not in s:
-              raise SystemExit("Flutter minSdk declaration not found")
-          p.write_text(s)
-          PY
-      - name: Set Windows linker UAC execution level
-        if: matrix.platform == 'windows'
-        working-directory: apps/zvc_flutter
-        shell: pwsh
-        run: |
-          $cmake = 'windows/CMakeLists.txt'
-          if (-not (Test-Path $cmake)) { throw 'Generated Windows CMake project is missing.' }
-          $content = Get-Content -Raw $cmake
-          $anchor = 'add_subdirectory("runner")'
-          $option = 'target_link_options(${BINARY_NAME} PRIVATE "/MANIFESTUAC:level=''requireAdministrator'' uiAccess=''false''")'
-          if (-not $content.Contains($anchor)) { throw 'Could not find Windows runner target in CMakeLists.' }
-          if (-not $content.Contains('/MANIFESTUAC:level=')) {
-            $content = $content.Replace($anchor, $anchor + "`r`n" + $option)
-          }
-          Set-Content -Path $cmake -Value $content -Encoding utf8
-          if (-not (Select-String -Path $cmake -Pattern 'MANIFESTUAC:level=.*requireAdministrator')) {
-            throw 'Windows linker UAC elevation option was not applied.'
-          }
-      - name: Remove generated Flutter counter test (Unix)
-        if: runner.os != 'Windows'
-        working-directory: apps/zvc_flutter
-        run: rm -f test/widget_test.dart
-      - name: Remove generated Flutter counter test (Windows)
-        if: runner.os == 'Windows'
-        working-directory: apps/zvc_flutter
-        shell: pwsh
-        run: Remove-Item -Force test/widget_test.dart -ErrorAction SilentlyContinue
-      - name: Install dependencies
-        working-directory: apps/zvc_flutter
-        run: flutter pub get
-      - name: Analyze and test
-        working-directory: apps/zvc_flutter
-        run: |
-          flutter analyze --no-fatal-infos
-          flutter test
-      - name: Build Windows
-        if: matrix.platform == 'windows'
-        working-directory: apps/zvc_flutter
-        run: flutter build windows --release
-      - name: Build Android APKs (ABI split)
-        if: matrix.platform == 'android'
-        working-directory: apps/zvc_flutter
-        run: flutter build apk --release --split-per-abi
-      - name: Verify and package Android APKs
-        if: matrix.platform == 'android'
-        working-directory: apps/zvc_flutter
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK_DIR="build/app/outputs/flutter-apk"
-          BUILD_TOOLS="$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          test -x "$BUILD_TOOLS/apksigner"
-          for ABI in armeabi-v7a arm64-v8a x86_64; do
-            APK="$APK_DIR/app-$ABI-release.apk"
-            test -s "$APK"
-            "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-            cp "$APK" "ZVC-1.2.0-Android-$ABI.apk"
-          done
-      - name: Install and launch Android APK on emulator
-        if: matrix.platform == 'android'
-        timeout-minutes: 15
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          emulator-boot-timeout: 360
-          disable-linux-hw-accel: false
-          script: |
-            set -euo pipefail
-            timeout 60s adb wait-for-device
-            adb logcat -c
-            timeout 90s adb install -r apps/zvc_flutter/ZVC-1.2.0-Android-x86_64.apk
-            timeout 30s adb shell monkey -p com.zerynx.zvc 1
-            launched=false
-            for attempt in $(seq 1 20); do
-              if adb shell pidof com.zerynx.zvc >/dev/null 2>&1; then
-                launched=true
-                break
-              fi
-              sleep 1
-            done
-            adb shell dumpsys activity activities > android-emulator-activities.txt || true
-            adb logcat -d -t 1000 > android-emulator-diagnostics.log || true
-            if [ "$launched" != "true" ]; then
-              echo "ZVC did not remain running after launch."
-              cat android-emulator-diagnostics.log || true
-              cat android-emulator-activities.txt || true
-              exit 1
-            fi
-            if ! grep -E "mResumedActivity|topResumedActivity" android-emulator-activities.txt | grep -q "com.zerynx.zvc"; then
-              echo "ZVC process exists but its activity is not resumed."
-              cat android-emulator-diagnostics.log || true
-              cat android-emulator-activities.txt || true
-              exit 1
-            fi
-            if grep -E "FATAL EXCEPTION|Fatal signal|Process: com.zerynx.zvc" android-emulator-diagnostics.log; then
-              echo "Fatal Android crash detected in ZVC logcat."
-              exit 1
-            fi
-      - name: Upload Android emulator diagnostics
-        if: always() && matrix.platform == 'android'
-        uses: actions/upload-artifact@v4
-        with:
-          name: zvc-android-emulator-diagnostics
-          path: |
-            android-emulator-diagnostics.log
-            android-emulator-activities.txt
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Install Inno Setup
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        run: choco install innosetup --yes --no-progress
-      - name: Build Windows installer
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        run: |
-          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $compiler)) { throw 'Inno Setup compiler was not installed.' }
-          & $compiler '.github/installer/windows.iss'
-          if ($LASTEXITCODE -ne 0) { throw 'Windows installer compilation failed.' }
-      - name: Smoke install and uninstall Windows package
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        run: |
-          $installer = 'dist/ZERYNX-VPN-CLIENT-Setup-1.2.0.exe'
-          if (-not (Test-Path $installer)) { throw 'Installer output is missing.' }
-          $target = Join-Path $env:RUNNER_TEMP 'ZVC-Smoke-Install'
-          Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target") -Wait -PassThru | Out-Null
-          $exe = Join-Path $target 'zvc.exe'
-          $flutter = Join-Path $target 'flutter_windows.dll'
-          $data = Join-Path $target 'data\flutter_assets'
-          if (-not (Test-Path $exe) -or -not (Test-Path $flutter) -or -not (Test-Path $data)) { throw 'Installed application payload is incomplete.' }
-          $app = Start-Process -FilePath $exe -PassThru
-          Start-Sleep -Seconds 5
-          $app.Refresh()
-          if ($app.HasExited) { throw "Installed application exited during startup (code $($app.ExitCode))." }
-          Stop-Process -Id $app.Id -Force
-          $uninstaller = Join-Path $target 'unins000.exe'
-          if (-not (Test-Path $uninstaller)) { throw 'Uninstaller was not installed.' }
-          Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru | Out-Null
-          if (Test-Path $target) { throw 'Uninstall left the application directory behind.' }
-      - name: Package Windows portable archive
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        run: Compress-Archive -Path "apps/zvc_flutter/build/windows/x64/runner/Release/*" -DestinationPath "ZVC-1.2.0-Windows-x64-portable.zip"
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ZVC-1.2.0-${{ matrix.platform }}
-          path: |
-            dist/ZERYNX-VPN-CLIENT-Setup-1.2.0.exe
-            ZVC-1.2.0-Windows-x64-portable.zip
-            apps/zvc_flutter/ZVC-1.2.0-Android-*.apk
-          if-no-files-found: error
- android/gradle.properties; then
-            printf '\norg.gradle.caching=true\norg.gradle.parallel=true\n' >> android/gradle.properties
-          fi
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle.kts")
