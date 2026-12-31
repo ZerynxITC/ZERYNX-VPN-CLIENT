@@ -1,0 +1,274 @@
+import 'dart:convert';
+
+/// Produces Xray-core JSON from common share-link formats. The connection URI
+/// contains credentials; callers must not log or persist it in diagnostics.
+class XrayConfigBuilder {
+  Map<String, dynamic> build(String rawUri, {required int localPort}) {
+    final scheme = rawUri.split('://').first.toLowerCase();
+    final outbound = switch (scheme) {
+      'vless' => _vless(rawUri),
+      'vmess' => _vmess(rawUri),
+      'trojan' => _trojan(rawUri),
+      'ss' => _shadowsocks(rawUri),
+      'hy2' || 'hysteria2' => _hysteria2(rawUri),
+      _ => throw FormatException('Unsupported Xray protocol: $scheme'),
+    };
+    return {
+      'log': {'loglevel': 'warning'},
+      'inbounds': [
+        {
+          'tag': 'zvc-http-in',
+          'listen': '127.0.0.1',
+          'port': localPort,
+          'protocol': 'http',
+          'settings': {'allowTransparent': false},
+        }
+      ],
+      'outbounds': [
+        outbound,
+        {'tag': 'direct', 'protocol': 'freedom'},
+        {'tag': 'block', 'protocol': 'blackhole'},
+      ],
+      'routing': {
+        'domainStrategy': 'AsIs',
+        'rules': [
+          {'type': 'field', 'inboundTag': ['zvc-http-in'], 'outboundTag': 'proxy'}
+        ],
+      },
+    };
+  }
+
+  Map<String, dynamic> _vless(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    final q = uri.queryParameters;
+    final settings = <String, dynamic>{
+      'address': uri.host,
+      'port': _port(uri),
+      'id': Uri.decodeComponent(uri.userInfo),
+      'encryption': q['encryption'] ?? 'none',
+      'level': 0,
+    };
+    if ((q['flow'] ?? '').isNotEmpty) settings['flow'] = q['flow'];
+    return {
+      'tag': 'proxy',
+      'protocol': 'vless',
+      'settings': settings,
+      'streamSettings': _stream(q, uri.host, 'none'),
+    };
+  }
+
+  Map<String, dynamic> _vmess(String raw) {
+    final payload = raw.substring(raw.indexOf('://') + 3).split('#').first;
+    final jsonText = utf8.decode(base64.decode(base64.normalize(payload)));
+    final v = jsonDecode(jsonText) as Map<String, dynamic>;
+    final address = (v['add'] ?? '').toString();
+    final port = int.tryParse((v['port'] ?? '').toString());
+    final id = (v['id'] ?? '').toString();
+    if (address.isEmpty || port == null || port < 1 || port > 65535 || id.isEmpty) {
+      throw const FormatException('Invalid VMess endpoint');
+    }
+    final host = (v['host'] ?? v['sni'] ?? address).toString();
+    final network = (v['net'] ?? 'tcp').toString();
+    final path = (v['path'] ?? '/').toString();
+    final stream = _transport(network, host, path, v['type']?.toString());
+    _secure(
+      stream,
+      (v['tls'] == 'tls') ? 'tls' : 'none',
+      (v['sni'] ?? host).toString(),
+      v['fp']?.toString(),
+      null,
+      null,
+      null,
+      v['alpn']?.toString(),
+    );
+    return {
+      'tag': 'proxy',
+      'protocol': 'vmess',
+      'settings': {
+        'address': address,
+        'port': port,
+        'id': id,
+        'alterId': int.tryParse((v['aid'] ?? '0').toString()) ?? 0,
+        'security': (v['scy'] ?? 'auto').toString(),
+      },
+      'streamSettings': stream,
+    };
+  }
+
+  Map<String, dynamic> _trojan(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    final q = uri.queryParameters;
+    return {
+      'tag': 'proxy',
+      'protocol': 'trojan',
+      'settings': {
+        'address': uri.host,
+        'port': _port(uri),
+        'password': Uri.decodeComponent(uri.userInfo),
+      },
+      'streamSettings': _stream(q, uri.host, 'tls'),
+    };
+  }
+
+  Map<String, dynamic> _shadowsocks(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    var userInfo = Uri.decodeComponent(uri.userInfo);
+    if (!userInfo.contains(':')) {
+      userInfo = utf8.decode(base64.decode(base64.normalize(userInfo)));
+    }
+    final separator = userInfo.indexOf(':');
+    if (separator < 1 || separator == userInfo.length - 1) {
+      throw const FormatException('Invalid Shadowsocks credentials');
+    }
+    return {
+      'tag': 'proxy',
+      'protocol': 'shadowsocks',
+      'settings': {
+        'address': uri.host,
+        'port': _port(uri),
+        'method': userInfo.substring(0, separator),
+        'password': userInfo.substring(separator + 1),
+      },
+    };
+  }
+
+  Map<String, dynamic> _hysteria2(String raw) {
+    final uri = _uriWithoutFragment(raw);
+    final q = uri.queryParameters;
+    final stream = <String, dynamic>{
+      'network': 'hysteria',
+      'hysteriaSettings': {
+        'version': 2,
+        'auth': Uri.decodeComponent(uri.userInfo),
+      },
+      'security': 'tls',
+      'tlsSettings': {
+        'serverName': q['sni'] ?? uri.host,
+        'alpn': ['h3'],
+      },
+    };
+    if (q['obfs'] == 'salamander') {
+      stream['finalmask'] = {
+        'udp': [
+          {
+            'type': 'salamander',
+            'settings': {'password': q['obfs-password'] ?? ''}
+          }
+        ]
+      };
+    }
+    return {
+      'tag': 'proxy',
+      'protocol': 'hysteria',
+      'settings': {'version': 2, 'address': uri.host, 'port': _port(uri)},
+      'streamSettings': stream,
+    };
+  }
+
+  Map<String, dynamic> _stream(
+      Map<String, String> q, String address, String defaultSecurity) {
+    final host = q['host'] ?? q['sni'] ?? address;
+    final network = q['type'] ?? 'tcp';
+    final stream = _transport(network, host, q['path'] ?? '/', q['headerType']);
+    _secure(
+      stream,
+      q['security'] ?? defaultSecurity,
+      q['sni'] ?? host,
+      q['fp'],
+      q['pbk'],
+      q['sid'],
+      q['spx'],
+      q['alpn'],
+    );
+    return stream;
+  }
+
+  Map<String, dynamic> _transport(
+      String network, String host, String path, String? headerType) {
+    final type = network == 'splithttp' ? 'xhttp' : network;
+    final stream = <String, dynamic>{'network': type};
+    switch (type) {
+      case 'ws':
+        stream['wsSettings'] = {'path': path, 'headers': {'Host': host}};
+      case 'grpc':
+        stream['grpcSettings'] = {
+          'serviceName': path.replaceFirst(RegExp(r'^/'), ''),
+          'multiMode': false,
+        };
+      case 'xhttp':
+        stream['xhttpSettings'] = {'path': path, 'host': host, 'mode': 'auto'};
+      case 'httpupgrade':
+        stream['httpupgradeSettings'] = {'path': path, 'host': host};
+      case 'http':
+      case 'h2':
+        stream['network'] = 'http';
+        stream['httpSettings'] = {
+          'path': path,
+          'host': [host],
+          'method': 'GET',
+        };
+      case 'tcp':
+      case 'raw':
+        if (headerType == 'http') {
+          stream['tcpSettings'] = {
+            'header': {
+              'type': 'http',
+              'request': {
+                'version': '1.1',
+                'method': 'GET',
+                'path': [path],
+                'headers': {'Host': [host], 'User-Agent': ['Mozilla/5.0']}
+              }
+            }
+          };
+        }
+      default:
+        throw FormatException('Unsupported transport: $network');
+    }
+    return stream;
+  }
+
+  void _secure(
+    Map<String, dynamic> stream,
+    String security,
+    String serverName,
+    String? fingerprint,
+    String? publicKey,
+    String? shortId,
+    String? spiderX,
+    String? alpn,
+  ) {
+    if (security == 'tls') {
+      final tls = <String, dynamic>{'serverName': serverName};
+      if ((fingerprint ?? '').isNotEmpty) tls['fingerprint'] = fingerprint;
+      if ((alpn ?? '').isNotEmpty) {
+        tls['alpn'] = alpn!.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      }
+      stream['security'] = 'tls';
+      stream['tlsSettings'] = tls;
+    } else if (security == 'reality') {
+      final reality = <String, dynamic>{
+        'serverName': serverName,
+        'fingerprint': fingerprint ?? 'chrome',
+        'publicKey': publicKey ?? '',
+        'shortId': shortId ?? '',
+      };
+      if ((spiderX ?? '').isNotEmpty) reality['spiderX'] = spiderX;
+      stream['security'] = 'reality';
+      stream['realitySettings'] = reality;
+    } else {
+      stream['security'] = 'none';
+    }
+  }
+
+  Uri _uriWithoutFragment(String raw) {
+    final uri = Uri.parse(raw);
+    return uri.replace(fragment: '');
+  }
+
+  int _port(Uri uri) {
+    final port = uri.port;
+    if (port < 1 || port > 65535) throw const FormatException('Invalid port');
+    return port;
+  }
+}
