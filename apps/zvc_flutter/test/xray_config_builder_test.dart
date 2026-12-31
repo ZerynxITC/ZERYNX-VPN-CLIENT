@@ -78,6 +78,17 @@ void main() {
     expect((stream['grpcSettings'] as Map)['serviceName'], 'gateway');
   });
 
+  test('rejects REALITY without a public key', () {
+    expect(
+      () => builder.build(
+        'vless://00000000-0000-0000-0000-000000000001@edge.example:443'
+        '?security=reality&type=tcp',
+        localPort: 10829,
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('rejects REALITY over WebSocket', () {
     expect(
       () => builder.build(
