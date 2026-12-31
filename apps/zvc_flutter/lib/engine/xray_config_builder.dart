@@ -462,6 +462,7 @@ class XrayConfigBuilder {
       Map<String, String> q, String address, String defaultSecurity) {
     final host = q['host'] ?? q['sni'] ?? address;
     final network = q['type'] ?? 'tcp';
+    final security = q['security'] ?? defaultSecurity;
     if (security == 'reality' &&
         !const {'tcp', 'raw', 'xhttp', 'splithttp', 'grpc'}.contains(network)) {
       throw const FormatException('REALITY is only compatible with RAW, XHTTP and gRPC');
@@ -470,7 +471,7 @@ class XrayConfigBuilder {
         mode: q['mode'], extra: q['extra']);
     _secure(
       stream,
-      q['security'] ?? defaultSecurity,
+      security,
       q['sni'] ?? host,
       q['fp'],
       q['pbk'],
