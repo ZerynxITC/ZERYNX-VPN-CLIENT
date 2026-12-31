@@ -11,8 +11,8 @@ See [the platform capability matrix](docs/PLATFORM_MATRIX.md) and [four-client p
 ## Product goals
 - Discover curated public feeds and manage local imports and HTTPS subscriptions with encrypted storage.
 - Parse, validate, deduplicate and quarantine untrusted configuration data.
-- Benchmark candidates on the user's current network with bounded, rate-limited tests.
-- Rank by connection success, handshake latency, sustained throughput, packet loss and stability.
+- Benchmark a balanced candidate sample on the user's current network with bounded, rate-limited, repeated HTTPS egress probes.
+- Rank only protocol-verified candidates by response latency, download throughput, probe success/failure ratio, stability and local network history; diversify the shortlist by observed proxy exit.
 - Keep platform tunnel integration behind narrow adapters.
 - Never silently upload configs, credentials, traffic content or browsing history.
 
