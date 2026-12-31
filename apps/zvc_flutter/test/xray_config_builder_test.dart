@@ -124,6 +124,25 @@ void main() {
     expect(peer['allowedIPs'], ['0.0.0.0/0', '::/0']);
   });
 
+  test('builds MASQUE with an imported WARP device identity', () {
+    final identity = Uri.encodeComponent(jsonEncode({
+      'privateKey': 'p256-private-key',
+      'publicKey': 'p256-public-key',
+      'address': ['172.16.0.2/32', '2606:4700:110::2/128'],
+    }));
+    final config = builder.build(
+      'masque://162.159.198.2:443?warp=$identity',
+      localPort: 10820,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    final stream = outbound['streamSettings'] as Map;
+    final masque = stream['masqueSettings'] as Map;
+    expect(masque['host'], 'cloudflareaccess.com');
+    expect(masque['path'], '/');
+    expect((masque['warp'] as Map)['privateKey'], 'p256-private-key');
+    expect((stream['tlsSettings'] as Map)['alpn'], ['h2']);
+  });
+
   test('formats IPv6 WireGuard peer endpoints correctly', () {
     final config = builder.build(
       'wireguard://private-key@[2001:db8::1]:51820?publickey=server-public',
