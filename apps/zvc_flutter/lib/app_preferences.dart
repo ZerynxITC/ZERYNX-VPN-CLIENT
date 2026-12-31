@@ -29,6 +29,23 @@ String zvcText(BuildContext context, String source) {
 }
 const Map<String, Map<String, String>> _translations = {
   'fa': {
+    'Connect': 'اتصال', 'Status': 'وضعیت',
+    'Protected': 'اتصال امن برقرار است',
+    'Ready when you are': 'آمادهٔ اتصال',
+    'Finding your route': 'در حال پیدا کردن مسیر اتصال',
+    'VPN connection is active': 'اتصال VPN فعال است',
+    'One tap. The best available route.': 'با یک لمس، بهترین مسیر موجود.',
+    'TAP TO DISCONNECT': 'برای قطع اتصال لمس کنید',
+    'TAP TO CONNECT': 'برای اتصال لمس کنید',
+    'PLEASE WAIT': 'لطفاً صبر کنید',
+    'Connection details are available in Status': 'جزئیات اتصال در بخش وضعیت',
+    'Tunnel running · route verification pending': 'تونل فعال است · بررسی نهایی مسیر باقی مانده',
+    'Connection status': 'وضعیت اتصال',
+    'SCAN & TEST CONFIGS': 'اسکن و آزمایش کانفیگ‌ها',
+    'SCANNING…': 'در حال اسکن…',
+    'BEST AVAILABLE ROUTES': 'بهترین مسیرهای موجود',
+    'No results yet. Start a scan.': 'هنوز نتیجه‌ای نیست. اسکن را شروع کنید.',
+    'DISCONNECT': 'قطع اتصال',
     'Choose your experience': 'تجربهٔ خود را انتخاب کنید',
     'Language': 'زبان', 'Persian': 'فارسی', 'English': 'انگلیسی', 'Russian': 'روسی',
     'Appearance': 'ظاهر برنامه', 'Dark': 'تیره', 'Light': 'روشن',
