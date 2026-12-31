@@ -1,4 +1,8 @@
 concurrency:\n  group: zvc-build-${{ github.ref }}\n  cancel-in-progress: true\nname: ZVC Build
+
+concurrency:
+  group: zvc-build-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [main]
