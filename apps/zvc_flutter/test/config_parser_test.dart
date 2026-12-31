@@ -108,6 +108,27 @@ PersistentKeepalive = 25
     expect(http.port, 8080);
   });
 
+  test('extracts configs from Telegram HTML and decodes HTML entities', () {
+    const telegramPreview = '''
+      <div class="tgme_widget_message_text">
+        vless://00000000-0000-0000-0000-000000000002@telegram.example:443?security=tls&amp;type=ws&amp;host=cdn.example#DE-Berlin
+      </div>
+    ''';
+    final result = parser.parseText(telegramPreview, sourceId: 'telegram-fixture');
+    expect(result, hasLength(1));
+    expect(result.single.host, 'telegram.example');
+    expect(result.single.protocol, CandidateProtocol.vless);
+    expect(result.single.rawUri, contains('&type=ws&host=cdn.example'));
+  });
+
+  test('decodes base64 subscription payloads containing Telegram links', () {
+    const plain = 'trojan://secret@telegram-feed.example:443?security=tls#NL';
+    final encoded = base64.encode(utf8.encode(plain));
+    final result = parser.parseText(encoded, sourceId: 'telegram-base64');
+    expect(result, hasLength(1));
+    expect(result.single.host, 'telegram-feed.example');
+  });
+
   test('rejects malformed and unsupported links', () {
     expect(parser.parseUri('vless://not-a-valid-endpoint', sourceId: 'x'), isNull);
     expect(parser.parseUri('ftp://example.com:21', sourceId: 'x'), isNull);
