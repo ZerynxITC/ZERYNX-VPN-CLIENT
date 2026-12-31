@@ -34,10 +34,12 @@ class HttpsSubscriptionDownloader implements SubscriptionDownloader {
         if (location == null || redirect == 3) {
           throw const HttpException('Subscription redirect limit exceeded');
         }
+        await response.drain<void>();
         current = current.resolve(location);
         continue;
       }
       if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>();
         throw HttpException('Subscription returned HTTP ${response.statusCode}');
       }
       final bytes = await response.fold<List<int>>(
