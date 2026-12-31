@@ -24,6 +24,18 @@ void main() {
     expect(config['inbounds'], isNotEmpty);
   });
 
+  test('configures Encrypted Client Hello from share-link metadata', () {
+    const ech = 'AAECAwQFBgcICQ==';
+    final config = builder.build(
+      'vless://00000000-0000-0000-0000-000000000001@ech.example:443'
+      '?type=tcp&security=tls&sni=ech.example&ech=$ech',
+      localPort: 10819,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    final tls = ((outbound['streamSettings'] as Map)['tlsSettings'] as Map);
+    expect(tls['echConfigList'], ech);
+  });
+
   test('preserves XHTTP mode and structured extra settings', () {
     final config = builder.build(
       'vless://00000000-0000-0000-0000-000000000001@xhttp.example:443'
