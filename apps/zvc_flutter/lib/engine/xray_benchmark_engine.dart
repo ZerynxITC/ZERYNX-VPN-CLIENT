@@ -15,6 +15,9 @@ class XrayBenchmarkResult {
     required this.success,
     required this.latencyMs,
     this.downloadMbps,
+    this.packetLossPercent,
+    this.successRate,
+    this.stability,
     this.error,
   });
 
@@ -22,6 +25,9 @@ class XrayBenchmarkResult {
   final bool success;
   final double? latencyMs;
   final double? downloadMbps;
+  final double? packetLossPercent;
+  final double? successRate;
+  final double? stability;
   final String? error;
 }
 
@@ -147,7 +153,6 @@ class XrayBenchmarkEngine {
     Process? process;
     File? configFile;
     HttpClient? probeClient;
-    final watch = Stopwatch();
     try {
       final executable = await ensureEngine();
       final directory = await _engineDirectory();
@@ -181,39 +186,61 @@ class XrayBenchmarkEngine {
         ..connectionTimeout = const Duration(seconds: 8)
         ..findProxy = (_) => 'PROXY 127.0.0.1:$port';
 
-      watch.start();
-      var verified = false;
-      for (final url in [
+      // Repeat independent HTTPS egress probes instead of trusting one lucky response.
+      // These are end-to-end measurements through Xray, not a bare TCP port ping.
+      const probeUrls = [
         'https://www.gstatic.com/generate_204',
         'https://www.cloudflare.com/cdn-cgi/trace',
-      ]) {
+        'https://www.google.com/generate_204',
+      ];
+      final probeLatencies = <double>[];
+      var probeSuccesses = 0;
+      for (final url in probeUrls) {
+        final probeWatch = Stopwatch()..start();
         try {
           final request = await probeClient.getUrl(Uri.parse(url))
               .timeout(const Duration(seconds: 12));
           final response = await request.close().timeout(const Duration(seconds: 12));
           await response.drain<void>().timeout(const Duration(seconds: 8));
           if (response.statusCode == 204 || response.statusCode == 200) {
-            verified = true;
-            break;
+            probeSuccesses++;
+            probeLatencies.add(probeWatch.elapsedMicroseconds / 1000);
           }
-        } catch (_) {}
+        } catch (_) {
+          // A single blocked probe endpoint does not invalidate other successful probes.
+        }
       }
-      watch.stop();
-      if (!verified) throw const HttpException('No HTTPS response through the tested proxy');
+      if (probeSuccesses == 0) {
+        throw const HttpException('All HTTPS egress probes failed through the tested proxy');
+      }
+
+      probeLatencies.sort();
+      final medianLatency = probeLatencies[probeLatencies.length ~/ 2];
+      final successRate = probeSuccesses / probeUrls.length;
+      final packetLoss = (1 - successRate) * 100;
+      final spread = probeLatencies.last - probeLatencies.first;
+      final stability = probeLatencies.length == 1
+          ? .35
+          : (1 - spread / (medianLatency + 500)).clamp(0, 1).toDouble();
 
       final speed = await _measureDownload(probeClient);
       return XrayBenchmarkResult(
         candidate: candidate,
         success: true,
-        latencyMs: watch.elapsedMicroseconds / 1000,
+        latencyMs: medianLatency,
         downloadMbps: speed,
+        packetLossPercent: packetLoss,
+        successRate: successRate,
+        stability: stability,
       );
     } catch (error) {
-      watch.stop();
       return XrayBenchmarkResult(
         candidate: candidate,
         success: false,
         latencyMs: null,
+        packetLossPercent: 100,
+        successRate: 0,
+        stability: 0,
         error: error.runtimeType.toString(),
       );
     } finally {
