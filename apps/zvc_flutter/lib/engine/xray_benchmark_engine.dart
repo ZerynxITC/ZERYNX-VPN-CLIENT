@@ -18,6 +18,9 @@ class XrayBenchmarkResult {
     this.probeFailurePercent,
     this.successRate,
     this.stability,
+    this.exitIp,
+    this.countryCode,
+    this.exitColo,
     this.error,
   });
 
@@ -28,6 +31,9 @@ class XrayBenchmarkResult {
   final double? probeFailurePercent;
   final double? successRate;
   final double? stability;
+  final String? exitIp;
+  final String? countryCode;
+  final String? exitColo;
   final String? error;
 }
 
@@ -195,13 +201,130 @@ class XrayBenchmarkEngine {
       ];
       final probeLatencies = <double>[];
       var probeSuccesses = 0;
+      String? observedExitIp;
+      String? observedCountry;
+      String? observedColo;
       for (final url in probeUrls) {
         final probeWatch = Stopwatch()..start();
         try {
           final request = await probeClient.getUrl(Uri.parse(url))
               .timeout(const Duration(seconds: 12));
           final response = await request.close().timeout(const Duration(seconds: 12));
-          await response.drain<void>().timeout(const Duration(seconds: 8));
+          final body = await response.transform(utf8.decoder).join()
+              .timeout(const Duration(seconds: 8));
+          if (url.contains('/cdn-cgi/trace') && response.statusCode == HttpStatus.ok) {
+            final fields = <String, String>{};
+            for (final line in body.split(RegExp(r'\\r?\\n'))) {
+              final separator = line.indexOf('=');
+              if (separator > 0) fields[line.substring(0, separator)] = line.substring(separator + 1);
+            }
+            final ip = fields['ip'];
+            if (ip != null && InternetAddress.tryParse(ip) != null) observedExitIp = ip;
+            final country = fields['loc'];
+            if (country != null && RegExp(r'^[A-Z]{2}
+            probeSuccesses++;
+            probeLatencies.add(probeWatch.elapsedMicroseconds / 1000);
+          }
+        } catch (_) {
+          // A single blocked probe endpoint does not invalidate other successful probes.
+        }
+      }
+      if (probeSuccesses == 0) {
+        throw const HttpException('All HTTPS egress probes failed through the tested proxy');
+      }
+
+      probeLatencies.sort();
+      final medianLatency = probeLatencies[probeLatencies.length ~/ 2];
+      final successRate = probeSuccesses / probeUrls.length;
+      final probeFailure = (1 - successRate) * 100;
+      final spread = probeLatencies.last - probeLatencies.first;
+      final stability = probeLatencies.length == 1
+          ? .35
+          : (1 - spread / (medianLatency + 500)).clamp(0, 1).toDouble();
+
+      final speed = await _measureDownload(probeClient);
+      return XrayBenchmarkResult(
+        candidate: candidate,
+        success: true,
+        latencyMs: medianLatency,
+        downloadMbps: speed,
+        probeFailurePercent: probeFailure,
+        successRate: successRate,
+        stability: stability,
+        exitIp: observedExitIp,
+        countryCode: observedCountry,
+        exitColo: observedColo,
+      );
+    } catch (error) {
+      return XrayBenchmarkResult(
+        candidate: candidate,
+        success: false,
+        latencyMs: null,
+        probeFailurePercent: 100,
+        successRate: 0,
+        stability: 0,
+        error: error.runtimeType.toString(),
+      );
+    } finally {
+      probeClient?.close(force: true);
+      if (process != null) {
+        process.kill();
+        try {
+          await process.exitCode.timeout(const Duration(seconds: 2));
+        } catch (_) {}
+      }
+      if (configFile != null) {
+        try {
+          await configFile.delete();
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<bool> _waitForPort(int port, Duration timeout) async {
+    final end = DateTime.now().add(timeout);
+    while (DateTime.now().isBefore(end)) {
+      try {
+        final socket = await Socket.connect(
+          InternetAddress.loopbackIPv4,
+          port,
+          timeout: const Duration(milliseconds: 300),
+        );
+        socket.destroy();
+        return true;
+      } catch (_) {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      }
+    }
+    return false;
+  }
+
+  Future<double?> _measureDownload(HttpClient client) async {
+    final watch = Stopwatch()..start();
+    try {
+      final request = await client.getUrl(Uri.parse(
+          'https://speed.cloudflare.com/__down?bytes=524288'));
+      final response = await request.close().timeout(const Duration(seconds: 10));
+      if (response.statusCode != HttpStatus.ok) return null;
+      var received = 0;
+      await for (final chunk in response.timeout(const Duration(seconds: 12))) {
+        received += chunk.length;
+        if (received >= 524288) break;
+      }
+      watch.stop();
+      if (received == 0 || watch.elapsedMilliseconds == 0) return null;
+      return received * 8 / watch.elapsedMilliseconds / 1000;
+    } catch (_) {
+      watch.stop();
+      return null;
+    }
+  }
+
+  void dispose() => _downloadClient?.close(force: true);
+}
+).hasMatch(country)) observedCountry = country;
+            observedColo = fields['colo'];
+          }
           if (response.statusCode == 204 || response.statusCode == 200) {
             probeSuccesses++;
             probeLatencies.add(probeWatch.elapsedMicroseconds / 1000);
