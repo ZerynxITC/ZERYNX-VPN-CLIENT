@@ -35,7 +35,7 @@ class ZvcApp extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: preferences,
     builder: (context, _) => MaterialApp(
-      title: 'ZERYNX VPN CLIENT',
+      title: 'ZVC',
       debugShowCheckedModeBanner: false,
       locale: preferences.locale,
       supportedLocales: const [Locale('fa'), Locale('en'), Locale('ru')],
@@ -422,247 +422,280 @@ class _DashboardPageState extends State<DashboardPage> {
     super.dispose();
   }
 
+
+  Future<void> _powerAction() async {
+    if (_busy) return;
+    if (_tunSession?.isConnected == true || _androidConnected) {
+      await _disconnectTunnel();
+      return;
+    }
+    if (_ranked.any((item) => item.candidate.protocolVerified == true &&
+        item.candidate.protocol != CandidateProtocol.http)) {
+      await _smartConnect();
+      return;
+    }
+    await _discoverAndPreflight();
+    if (!mounted) return;
+    if (_ranked.any((item) => item.candidate.protocolVerified == true &&
+        item.candidate.protocol != CandidateProtocol.http)) {
+      await _smartConnect();
+    }
+  }
+
+  bool get _isConnected => _androidConnected || (_tunSession?.isConnected == true);
+
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width > 780;
     final colors = Theme.of(context).colorScheme;
+    final connected = _isConnected;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1180),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF55E6D0), Color(0xFF8277FF)],
-                        ),
-                      ),
-                      child: const Icon(Icons.bolt_rounded,
-                          color: Color(0xFF071016), size: 28),
-                    ),
-                    const SizedBox(width: 14),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('ZERYNX',
-                            style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 2.5)),
-                        Text('VPN CLIENT  /  ZVC',
-                            style: TextStyle(
-                                fontSize: 10,
-                                color: colors.onSurfaceVariant,
-                                letterSpacing: 2)),
-                      ],
-                    ),
-                    const Spacer(),
-                    _Pill(zvcText(context, 'NETWORK DISCOVERY')),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: zvcText(context, 'Settings'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ZvcPreferencesPage(preferences: widget.preferences),
-                        ),
-                      ),
-                      icon: const Icon(Icons.tune_rounded),
-                    ),
-                    IconButton(
-                      tooltip: zvcText(context, 'Profiles and subscriptions'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SubscriptionPage(
-                            repository: SubscriptionRepository(
-                              store: FlutterSecretStore(),
-                            ),
-                            onProfileSelected: _connectCandidate,
-                          ),
-                        ),
-                      ),
-                      icon: const Icon(Icons.inventory_2_outlined),
-                    ),
-                  ]),
-                  const UpdateStatusBanner(),
-                  const SizedBox(height: 34),
-                  Text(zvcText(context, 'FIND YOUR BEST ROUTE.'),
-                      style: TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.0)),
-                  const SizedBox(height: 8),
-                  Text(
-                    zvcText(context, 'Collect feeds, deduplicate profiles, probe endpoints through Xray and rank measured candidates for Smart Connect.'),
-                    style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
-                  ),
-                  const SizedBox(height: 22),
-                  Row(children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _busy ? null : _discoverAndPreflight,
-                        icon: _busy
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.radar_rounded),
-                        label: Text(_busy ? 'SCANNING…' : 'DISCOVER & TEST'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: colors.primary,
-                          foregroundColor: colors.onPrimary,
-                          padding: const EdgeInsets.symmetric(vertical: 17),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _busy ||
-                                !_ranked.any((item) =>
-                                    item.candidate.protocolVerified == true &&
-                                    item.candidate.protocol != CandidateProtocol.http)
-                            ? null
-                            : _smartConnect,
-                        icon: const Icon(Icons.auto_awesome),
-                        label: Text(zvcText(context, 'SMART CONNECT')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: colors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 17),
-                        ),
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 14),
-                  Text(_status,
-                      style: TextStyle(
-                          color: colors.primary, fontSize: 12)),
-                  if (_tunSession?.isConnected == true || _androidConnected)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: _busy ? null : _disconnectTunnel,
-                        icon: const Icon(Icons.stop_circle_outlined),
-                        label: Text(zvcText(context, 'DISCONNECT VPN TUNNEL')),
-                      ),
-                    ),
-                  if (_busy) ...[
-                    const SizedBox(height: 10),
-                    const LinearProgressIndicator(minHeight: 3),
-                  ],
-                  const SizedBox(height: 18),
-                  GridView.count(
-                    shrinkWrap: true,
-                    crossAxisCount: wide ? 4 : 2,
-                    childAspectRatio: wide ? 2.5 : 2.2,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      _Metric(zvcText(context, 'SOURCES OK'), '$_sourcesOk'),
-                      _Metric(zvcText(context, 'SOURCES FAILED'), '$_sourcesFailed'),
-                      _Metric(zvcText(context, 'CONFIGS FOUND'), '$_discovered'),
-                      _Metric(zvcText(context, 'ENDPOINTS CHECKED'), '$_tested'),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(children: [
-                    Text(zvcText(context, 'BEST REACHABLE CANDIDATES'),
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.1,
-                            fontSize: 12)),
-                    const Spacer(),
-                    _Pill(zvcText(context, 'XRAY HTTPS PROBE')),
-                  ]),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: _ranked.isEmpty
-                        ? Center(
-                            child: Text(
-                              zvcText(context, 'No results yet. Start discovery to scan public feeds.'),
-                              style: TextStyle(color: colors.onSurfaceVariant),
-                              textAlign: TextAlign.center,
-                            ),
-                          )
-                        : ListView.separated(
-                            itemCount: _ranked.length.clamp(0, 20),
-                            separatorBuilder: (_, __) =>
-                                Divider(color: colors.outlineVariant),
-                            itemBuilder: (context, index) {
-                              final item = _ranked[index];
-                              final c = item.candidate;
-                              return ListTile(
-                                dense: true,
-                                leading: Icon(
-                                  c.latencyMs == null
-                                      ? Icons.portable_wifi_off
-                                      : Icons.wifi_tethering,
-                                  color: c.latencyMs == null
-                                      ? colors.onSurfaceVariant
-                                      : colors.primary,
-                                ),
-                                title: Text(c.name ?? c.host ?? 'Unknown endpoint',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                                subtitle: Text(
-                                  '${c.protocol.name.toUpperCase()}  •  ${c.host}:${c.port}  •  ${c.sourceId}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      color: colors.onSurfaceVariant, fontSize: 10),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      c.latencyMs == null
-                                          ? 'OFFLINE'
-                                          : '${c.latencyMs!.toStringAsFixed(0)} ms',
-                                      style: TextStyle(
-                                        color: c.latencyMs == null
-                                            ? colors.onSurfaceVariant
-                                            : colors.primary,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Connect full-device VPN tunnel',
-                                      onPressed: _busy ||
-                                              c.protocol == CandidateProtocol.http ||
-                                              c.protocolVerified != true
-                                          ? null
-                                          : () => _connectCandidate(c),
-                                      icon: const Icon(Icons.play_circle_outline),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Safety note: Android and Windows candidates are probed through Xray. Connect starts the platform TUN; Android system-route egress verification is still pending, so a running core alone does not prove end-to-end traffic.',
-                    style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10),
-                  ),
-                ],
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        titleSpacing: 22,
+        title: Row(children: [
+          Container(
+            width: 38, height: 38,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF55E6D0), Color(0xFF8277FF)],
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
               ),
             ),
+            child: const Icon(Icons.bolt_rounded, color: Color(0xFF071016), size: 25),
+          ),
+          const SizedBox(width: 11),
+          const Text('ZVC', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2.8)),
+          const Spacer(),
+          IconButton(
+            tooltip: zvcText(context, 'Settings'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => ZvcPreferencesPage(preferences: widget.preferences),
+            )),
+            icon: const Icon(Icons.tune_rounded),
+          ),
+        ]),
+      ),
+      body: SafeArea(
+        top: false,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          child: _selectedTab == 0
+              ? _buildPowerHome(context, connected, colors)
+              : _buildDiagnostics(context, colors),
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedTab,
+        onDestinationSelected: (index) => setState(() => _selectedTab = index),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.power_settings_new_rounded),
+            label: zvcText(context, 'Connect'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.monitor_heart_outlined),
+            label: zvcText(context, 'Status'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPowerHome(BuildContext context, bool connected, ColorScheme colors) {
+    final glow = connected ? const Color(0xFF55E6D0) : const Color(0xFF8277FF);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 18),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Spacer(),
+              Text('ZVC', style: TextStyle(
+                fontSize: 13, fontWeight: FontWeight.w900,
+                letterSpacing: 7, color: colors.onSurfaceVariant,
+              )),
+              const SizedBox(height: 12),
+              Text(
+                connected ? zvcText(context, 'Protected') :
+                    (_busy ? zvcText(context, 'Finding your route') : zvcText(context, 'Ready when you are')),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                connected ? zvcText(context, 'VPN connection is active') :
+                    zvcText(context, 'One tap. The best available route.'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+              ),
+              const SizedBox(height: 42),
+              Stack(alignment: Alignment.center, children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 350),
+                  width: 244, height: 244,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(color: glow.withValues(alpha: .13), blurRadius: 55, spreadRadius: 15),
+                      BoxShadow(color: glow.withValues(alpha: .08), blurRadius: 90, spreadRadius: 28),
+                    ],
+                    border: Border.all(color: glow.withValues(alpha: .24), width: 1.2),
+                  ),
+                ),
+                Container(
+                  width: 204, height: 204,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft, end: Alignment.bottomRight,
+                      colors: connected
+                          ? const [Color(0xFF55E6D0), Color(0xFF168D83)]
+                          : const [Color(0xFF8277FF), Color(0xFF4841B8)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(color: glow.withValues(alpha: .30), blurRadius: 34, offset: const Offset(0, 12)),
+                    ],
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _busy ? null : _powerAction,
+                      child: Center(
+                        child: _busy
+                            ? const SizedBox(width: 54, height: 54,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3))
+                            : Icon(
+                                connected ? Icons.power_settings_new_rounded : Icons.bolt_rounded,
+                                size: 82, color: const Color(0xFF071016),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 30),
+              Text(
+                _busy ? zvcText(context, 'PLEASE WAIT') :
+                    (connected ? zvcText(context, 'TAP TO DISCONNECT') : zvcText(context, 'TAP TO CONNECT')),
+                style: TextStyle(fontSize: 11, letterSpacing: 2.2,
+                  fontWeight: FontWeight.w900, color: glow),
+              ),
+              const SizedBox(height: 16),
+              if (_busy) const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 34),
+                child: LinearProgressIndicator(minHeight: 3),
+              ),
+              const Spacer(),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.shield_outlined, size: 16, color: colors.onSurfaceVariant),
+                const SizedBox(width: 7),
+                Flexible(child: Text(
+                  connected ? zvcText(context, 'Tunnel running · route verification pending')
+                      : zvcText(context, 'Connection details are available in Status'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+                )),
+              ]),
+              const SizedBox(height: 12),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _buildDiagnostics(BuildContext context, ColorScheme colors) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(zvcText(context, 'Connection status'),
+          style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        Text(_status, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
+        const SizedBox(height: 16),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: _busy ? null : _discoverAndPreflight,
+          icon: _busy
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.radar_rounded),
+          label: Text(_busy ? zvcText(context, 'SCANNING…') : zvcText(context, 'SCAN & TEST CONFIGS')),
+        )),
+        const SizedBox(height: 14),
+        GridView.count(
+          shrinkWrap: true, crossAxisCount: 2, childAspectRatio: 2.65,
+          crossAxisSpacing: 10, mainAxisSpacing: 10,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            _Metric(zvcText(context, 'SOURCES OK'), '$_sourcesOk'),
+            _Metric(zvcText(context, 'SOURCES FAILED'), '$_sourcesFailed'),
+            _Metric(zvcText(context, 'CONFIGS FOUND'), '$_discovered'),
+            _Metric(zvcText(context, 'ENDPOINTS CHECKED'), '$_tested'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(children: [
+          Text(zvcText(context, 'BEST AVAILABLE ROUTES'),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: .6)),
+          const Spacer(),
+          _Pill('XRAY'),
+        ]),
+        const SizedBox(height: 8),
+        Expanded(child: _ranked.isEmpty
+          ? Center(child: Text(zvcText(context, 'No results yet. Start a scan.'),
+              style: TextStyle(color: colors.onSurfaceVariant)))
+          : ListView.separated(
+              itemCount: _ranked.length.clamp(0, 20),
+              separatorBuilder: (_, __) => Divider(color: colors.outlineVariant),
+              itemBuilder: (context, index) {
+                final item = _ranked[index];
+                final candidate = item.candidate;
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(candidate.latencyMs == null
+                      ? Icons.portable_wifi_off : Icons.wifi_tethering,
+                    color: candidate.latencyMs == null ? colors.onSurfaceVariant : colors.primary),
+                  title: Text(candidate.name ?? candidate.host ?? 'Unknown endpoint',
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    '${candidate.protocol.name.toUpperCase()} • ${candidate.host}:${candidate.port}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10)),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(candidate.latencyMs == null ? 'OFFLINE' : '${candidate.latencyMs!.toStringAsFixed(0)} ms',
+                      style: TextStyle(fontSize: 10, color: colors.primary, fontWeight: FontWeight.w700)),
+                    IconButton(
+                      onPressed: _busy || candidate.protocolVerified != true ||
+                          candidate.protocol == CandidateProtocol.http
+                          ? null : () => _connectCandidate(candidate),
+                      icon: const Icon(Icons.play_circle_outline)),
+                  ]),
+                );
+              },
+            )),
+        if (_isConnected)
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: _busy ? null : _disconnectTunnel,
+            icon: const Icon(Icons.stop_circle_outlined),
+            label: Text(zvcText(context, 'DISCONNECT')),
+          )),
+        TextButton.icon(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => SubscriptionPage(
+              repository: SubscriptionRepository(store: FlutterSecretStore()),
+              onProfileSelected: _connectCandidate,
+            ),
+          )),
+          icon: const Icon(Icons.inventory_2_outlined),
+          label: Text(zvcText(context, 'Profiles and subscriptions')),
+        ),
+      ]),
+    );
+  }
+
 }
 
 class _Pill extends StatelessWidget {
