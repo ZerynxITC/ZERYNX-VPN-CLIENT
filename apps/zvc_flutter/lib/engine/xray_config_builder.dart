@@ -384,7 +384,7 @@ class XrayConfigBuilder {
     }
     final alpn = (q['alpn'] ?? (warp == null ? 'h3' : 'h2')).split(',');
     final stream = <String, dynamic>{
-      'network': 'masque',
+      'method': 'masque',
       'masqueSettings': {
         'host': q['host'] ??
             (warp == null ? (q['sni'] ?? uri.host) : 'cloudflareaccess.com'),
@@ -428,7 +428,7 @@ class XrayConfigBuilder {
     final uri = _uriWithoutFragment(raw);
     final q = uri.queryParameters;
     final stream = <String, dynamic>{
-      'network': 'hysteria',
+      'method': 'hysteria',
       'hysteriaSettings': {
         'version': 2,
         'auth': Uri.decodeComponent(uri.userInfo),
@@ -491,11 +491,42 @@ class XrayConfigBuilder {
     String? mode,
     String? extra,
   }) {
-    final type = network == 'splithttp' ? 'xhttp' : network;
-    final stream = <String, dynamic>{'network': type};
-    switch (type) {
-      case 'ws':
-        stream['wsSettings'] = {'path': path, 'headers': {'Host': host}};
+    final method = switch (network) {
+      'tcp' || 'raw' => 'raw',
+      'ws' || 'websocket' => 'websocket',
+      'grpc' => 'grpc',
+      'xhttp' || 'splithttp' => 'xhttp',
+      'httpupgrade' => 'httpupgrade',
+      'kcp' || 'mkcp' => 'mkcp',
+      'hysteria' => 'hysteria',
+      'masque' => 'masque',
+      _ => throw FormatException('Unsupported Xray transport: $network'),
+    };
+    final stream = <String, dynamic>{'method': method};
+    switch (method) {
+      case 'raw':
+        stream['rawSettings'] = {
+          'header': headerType == 'http'
+              ? {
+                  'type': 'http',
+                  'request': {
+                    'version': '1.1',
+                    'method': 'GET',
+                    'path': [path],
+                    'headers': {
+                      'Host': [host],
+                      'User-Agent': ['Mozilla/5.0'],
+                    },
+                  },
+                }
+              : {'type': 'none'},
+        };
+        break;
+      case 'websocket':
+        stream['wsSettings'] = {
+          'path': path,
+          'headers': {'Host': host},
+        };
         break;
       case 'grpc':
         stream['grpcSettings'] = {
@@ -521,33 +552,13 @@ class XrayConfigBuilder {
       case 'httpupgrade':
         stream['httpupgradeSettings'] = {'path': path, 'host': host};
         break;
-      case 'http':
-      case 'h2':
-        stream['network'] = 'http';
-        stream['httpSettings'] = {
-          'path': path,
-          'host': [host],
-          'method': 'GET',
+      case 'mkcp':
+        stream['kcpSettings'] = {
+          'header': {'type': (headerType == null || headerType.isEmpty) ? 'none' : headerType},
         };
         break;
-      case 'tcp':
-      case 'raw':
-        if (headerType == 'http') {
-          stream['tcpSettings'] = {
-            'header': {
-              'type': 'http',
-              'request': {
-                'version': '1.1',
-                'method': 'GET',
-                'path': [path],
-                'headers': {'Host': [host], 'User-Agent': ['Mozilla/5.0']}
-              }
-            }
-          };
-        }
-        break;
       default:
-        throw FormatException('Unsupported transport: $network');
+        break;
     }
     return stream;
   }
@@ -576,7 +587,7 @@ class XrayConfigBuilder {
       if ((verifyName ?? '').isNotEmpty) tls['verifyPeerCertByName'] = verifyName;
       if ((alpn ?? '').isNotEmpty) {
         var names = alpn!.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-        if ((network == 'ws' || network == 'httpupgrade') && (names.length != 1 || names.first != 'http/1.1')) names = ['http/1.1'];
+        if ((network == 'ws' || network == 'websocket' || network == 'httpupgrade') && (names.length != 1 || names.first != 'http/1.1')) names = ['http/1.1'];
         if (names.isNotEmpty) tls['alpn'] = names;
       }
       stream['security'] = 'tls';
