@@ -155,6 +155,21 @@ void main() {
     expect((httpServer['users'] as List).first['pass'], 'proxy-pass');
   });
 
+  test('builds AnyTLS outbound with password and TLS server name', () {
+    final config = builder.build(
+      'anytls://secret@anytls.example:443?sni=cdn.example&fp=chrome',
+      localPort: 10831,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    expect(outbound['protocol'], 'anytls');
+    final settings = outbound['settings'] as Map;
+    expect(settings['password'], 'secret');
+    expect(settings['address'], 'anytls.example');
+    final stream = outbound['streamSettings'] as Map;
+    expect(stream['security'], 'tls');
+    expect((stream['tlsSettings'] as Map)['serverName'], 'cdn.example');
+  });
+
   test('builds WireGuard peer settings with route, DNS and keepalive', () {
     final config = builder.build(
       'wireguard://private-key@wg.example:51820'
