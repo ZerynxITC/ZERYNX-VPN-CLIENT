@@ -73,18 +73,57 @@ jobs:
         env:
           CXXFLAGS: -Wno-deprecated-literal-operator
         run: flutter build linux --release
-      - name: Build Android APK
+      - name: Build Android APKs (ABI split)
         if: matrix.platform == 'android'
         working-directory: apps/zvc_flutter
-        run: flutter build apk --release
-      - name: Package Android
+        run: flutter build apk --release --split-per-abi
+      - name: Verify and package Android APKs
         if: matrix.platform == 'android'
         working-directory: apps/zvc_flutter
-        run: cp build/app/outputs/flutter-apk/app-release.apk ZVC-1.1.0-Android.apk
-      - name: Package Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="build/app/outputs/flutter-apk"
+          BUILD_TOOLS="$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -x "$BUILD_TOOLS/apksigner"
+          for ABI in armeabi-v7a arm64-v8a x86_64; do
+            APK="$APK_DIR/app-$ABI-release.apk"
+            test -s "$APK"
+            "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+            cp "$APK" "ZVC-1.1.0-Android-$ABI.apk"
+          done
+      - name: Install Inno Setup
         if: matrix.platform == 'windows'
         shell: pwsh
-        run: Compress-Archive -Path "apps/zvc_flutter/build/windows/x64/runner/Release/*" -DestinationPath "ZVC-1.1.0-Windows-x64.zip"
+        run: choco install innosetup --yes --no-progress
+      - name: Build Windows installer
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $compiler)) { throw 'Inno Setup compiler was not installed.' }
+          & $compiler '.github/installer/windows.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Windows installer compilation failed.' }
+      - name: Smoke install and uninstall Windows package
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $installer = 'dist/ZERYNX-VPN-CLIENT-Setup-1.1.0.exe'
+          if (-not (Test-Path $installer)) { throw 'Installer output is missing.' }
+          $target = Join-Path $env:RUNNER_TEMP 'ZVC-Smoke-Install'
+          Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$target") -Wait -PassThru | Out-Null
+          $exe = Join-Path $target 'zvc.exe'
+          $flutter = Join-Path $target 'flutter_windows.dll'
+          $data = Join-Path $target 'data\flutter_assets'
+          if (-not (Test-Path $exe) -or -not (Test-Path $flutter) -or -not (Test-Path $data)) { throw 'Installed application payload is incomplete.' }
+          $uninstaller = Join-Path $target 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw 'Uninstaller was not installed.' }
+          Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru | Out-Null
+          if (Test-Path $target) { throw 'Uninstall left the application directory behind.' }
+      - name: Package Windows portable archive
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: Compress-Archive -Path "apps/zvc_flutter/build/windows/x64/runner/Release/*" -DestinationPath "ZVC-1.1.0-Windows-x64-portable.zip"
       - name: Package macOS
         if: matrix.platform == 'macos'
         run: ditto -c -k --sequesterRsrc --keepParent apps/zvc_flutter/build/macos/Build/Products/Release/zvc.app ZVC-1.1.0-macOS.zip
@@ -96,8 +135,9 @@ jobs:
         with:
           name: ZVC-1.1.0-${{ matrix.platform }}
           path: |
-            ZVC-1.1.0-Windows-x64.zip
+            dist/ZERYNX-VPN-CLIENT-Setup-1.1.0.exe
+            ZVC-1.1.0-Windows-x64-portable.zip
             ZVC-1.1.0-macOS.zip
             ZVC-1.1.0-Linux-x64.tar.gz
-            apps/zvc_flutter/ZVC-1.1.0-Android.apk
+            apps/zvc_flutter/ZVC-1.1.0-Android-*.apk
           if-no-files-found: ignore
