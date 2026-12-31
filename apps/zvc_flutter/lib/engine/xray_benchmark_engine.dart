@@ -15,7 +15,7 @@ class XrayBenchmarkResult {
     required this.success,
     required this.latencyMs,
     this.downloadMbps,
-    this.packetLossPercent,
+    this.probeFailurePercent,
     this.successRate,
     this.stability,
     this.error,
@@ -25,7 +25,7 @@ class XrayBenchmarkResult {
   final bool success;
   final double? latencyMs;
   final double? downloadMbps;
-  final double? packetLossPercent;
+  final double? probeFailurePercent;
   final double? successRate;
   final double? stability;
   final String? error;
@@ -217,7 +217,7 @@ class XrayBenchmarkEngine {
       probeLatencies.sort();
       final medianLatency = probeLatencies[probeLatencies.length ~/ 2];
       final successRate = probeSuccesses / probeUrls.length;
-      final packetLoss = (1 - successRate) * 100;
+      final probeFailure = (1 - successRate) * 100;
       final spread = probeLatencies.last - probeLatencies.first;
       final stability = probeLatencies.length == 1
           ? .35
@@ -229,7 +229,7 @@ class XrayBenchmarkEngine {
         success: true,
         latencyMs: medianLatency,
         downloadMbps: speed,
-        packetLossPercent: packetLoss,
+        probeFailurePercent: probeFailure,
         successRate: successRate,
         stability: stability,
       );
@@ -238,7 +238,7 @@ class XrayBenchmarkEngine {
         candidate: candidate,
         success: false,
         latencyMs: null,
-        packetLossPercent: 100,
+        probeFailurePercent: 100,
         successRate: 0,
         stability: 0,
         error: error.runtimeType.toString(),
