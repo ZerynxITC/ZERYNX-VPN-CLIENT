@@ -317,6 +317,7 @@ class XrayConfigBuilder {
       network: 'masque',
       echConfigList: q['ech'] ?? q['echConfigList'],
     );
+    _applyFinalMask(stream, q);
     return {
       'tag': 'proxy',
       'protocol': 'masque',
@@ -358,6 +359,7 @@ class XrayConfigBuilder {
         ]
       };
     }
+    _applyFinalMask(stream, q);
     return {
       'tag': 'proxy',
       'protocol': 'hysteria',
@@ -387,6 +389,7 @@ class XrayConfigBuilder {
       network: q['type'] ?? 'tcp',
       echConfigList: q['ech'] ?? q['echConfigList'],
     );
+    _applyFinalMask(stream, q);
     return stream;
   }
 
@@ -502,6 +505,55 @@ class XrayConfigBuilder {
     } else {
       stream['security'] = 'none';
     }
+  }
+
+  void _applyFinalMask(
+    Map<String, dynamic> stream,
+    Map<String, String> query,
+  ) {
+    final current = stream['finalmask'];
+    final finalMask = current is Map
+        ? Map<String, dynamic>.from(current)
+        : <String, dynamic>{};
+    final rawMask = query['finalmask'];
+    if (rawMask != null && rawMask.isNotEmpty) {
+      final decoded = jsonDecode(rawMask);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('finalmask must be a JSON object');
+      }
+      decoded.forEach((key, value) {
+        if (value is List) {
+          final existing = finalMask[key];
+          finalMask[key] = [
+            if (existing is List) ...existing,
+            ...value,
+          ];
+        } else {
+          finalMask[key] = value;
+        }
+      });
+    }
+    final fragment = query['fragment'];
+    if (fragment != null && fragment.isNotEmpty) {
+      final settings = jsonDecode(fragment);
+      if (settings is! Map<String, dynamic>) {
+        throw const FormatException('fragment must be a JSON object');
+      }
+      final tcp = (finalMask['tcp'] as List?)?.toList() ?? <dynamic>[];
+      tcp.add({'type': 'fragment', 'settings': settings});
+      finalMask['tcp'] = tcp;
+    }
+    final noise = query['noise'];
+    if (noise != null && noise.isNotEmpty) {
+      final settings = jsonDecode(noise);
+      if (settings is! Map<String, dynamic>) {
+        throw const FormatException('noise must be a JSON object');
+      }
+      final udp = (finalMask['udp'] as List?)?.toList() ?? <dynamic>[];
+      udp.add({'type': 'noise', 'settings': settings});
+      finalMask['udp'] = udp;
+    }
+    if (finalMask.isNotEmpty) stream['finalmask'] = finalMask;
   }
 
   Uri _uriWithoutFragment(String raw) {
