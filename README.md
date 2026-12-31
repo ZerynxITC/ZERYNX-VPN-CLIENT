@@ -2,7 +2,7 @@
 
 **A network-aware, multi-platform proxy/VPN client.** Target platforms: Windows 10/11, macOS, Linux and Android.
 
-> **Status: development preview; not yet a production VPN client.** The current code includes encrypted profile/subscription storage, curated public feed discovery, measured candidate ranking, Xray protocol adapters and a native desktop TUN connection path for Windows, macOS and Linux. Protocol adapters cover VLESS, VMess, Trojan, Shadowsocks, Hysteria2, AnyTLS, SOCKS, HTTP, WireGuard and MASQUE. Desktop TUN, DNS rollback and route verification still require successful CI and real-device validation. Android currently provides profile management and endpoint preflight only; native VpnService/TUN is not implemented.
+> **Status: development preview; not yet a production VPN client.** The current code includes encrypted profile/subscription storage with quota/expiry metadata and collection export, curated public feed discovery, measured candidate ranking, Xray protocol adapters and a native desktop TUN connection path for Windows, macOS and Linux. Protocol adapters cover VLESS, VMess, Trojan, Shadowsocks, Hysteria2, AnyTLS, SOCKS, HTTP, WireGuard and MASQUE. Desktop TUN, DNS rollback and route verification still require successful CI and real-device validation. Android currently provides profile management and endpoint preflight only; native VpnService/TUN is not implemented.
 
 Desktop Connect launches a current-schema Xray TUN configuration, applies OS routing and DNS safeguards, bootstraps the selected endpoint through DoH, and checks that system egress matches the selected proxy egress before showing connected. Windows uses WFP DNS leak protection, Linux uses systemd-resolved, and macOS DNS settings are backed up and restored. TUN permissions may require Administrator/root access. These capabilities are implemented in code but must not be considered production-verified until platform builds, real tunnel, DNS leak, route rollback and network-handover tests pass. Android TCP reachability is never labelled as a VPN tunnel. Unsupported protocol/platform combinations are rejected rather than shown as connected.
 
@@ -27,8 +27,8 @@ flutter run -d windows # or macos, linux, android
 ## Releases
 Pushing a version tag such as `v1.0.0` triggers the multi-platform release workflow. Artifacts are published only after all platform build jobs succeed. Signing/notarization credentials are not assumed; unsigned previews must be labelled as such.
 
-## Derafsh and licensing
-The upstream Derafsh repository currently declares MIT licensing. Any reused code must retain the upstream copyright and license notice, plus all third-party notices. The separate written permission mentioned by the project owner will be reviewed and recorded before importing upstream code or assets. ZVC's current foundation is independently authored.
+## Licensing
+See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Xray-core is GPL-3.0-only; corresponding source and all required notices must accompany distributed binaries. ZVC keeps its own product identity and does not claim ownership of third-party code or trademarks.
 
 ## Security
 Public configurations are untrusted third-party endpoints, not verified VPN providers. A successful benchmark cannot prove operator trust, privacy or safety. See [docs/SECURITY.md](docs/SECURITY.md).
