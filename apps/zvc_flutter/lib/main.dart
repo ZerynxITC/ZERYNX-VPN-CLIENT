@@ -445,6 +445,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   bool get _isConnected => _androidConnected || (_tunSession?.isConnected == true);
 
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -452,27 +453,25 @@ class _DashboardPageState extends State<DashboardPage> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        titleSpacing: 22,
+        titleSpacing: 20,
         title: Row(children: [
           Container(
-            width: 38, height: 38,
+            width: 34, height: 34,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(11),
               gradient: const LinearGradient(
                 colors: [Color(0xFF55E6D0), Color(0xFF8277FF)],
                 begin: Alignment.topLeft, end: Alignment.bottomRight,
               ),
             ),
-            child: const Icon(Icons.bolt_rounded, color: Color(0xFF071016), size: 25),
+            child: const Icon(Icons.bolt_rounded, color: Color(0xFF071016), size: 23),
           ),
-          const SizedBox(width: 11),
-          const Text('ZVC', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2.8)),
+          const SizedBox(width: 10),
+          const Text('ZVC', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2.4)),
           const Spacer(),
           IconButton(
             tooltip: zvcText(context, 'Settings'),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => ZvcPreferencesPage(preferences: widget.preferences),
-            )),
+            onPressed: () => setState(() => _selectedTab = 2),
             icon: const Icon(Icons.tune_rounded),
           ),
         ]),
@@ -480,10 +479,12 @@ class _DashboardPageState extends State<DashboardPage> {
       body: SafeArea(
         top: false,
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          child: _selectedTab == 0
-              ? _buildPowerHome(context, connected, colors)
-              : _buildDiagnostics(context, colors),
+          duration: const Duration(milliseconds: 220),
+          child: switch (_selectedTab) {
+            0 => _buildDerafshStyleHome(context, connected, colors),
+            1 => _buildDiagnostics(context, colors),
+            _ => _buildSettingsTab(context, colors),
+          },
         ),
       ),
       bottomNavigationBar: NavigationBar(
@@ -491,121 +492,187 @@ class _DashboardPageState extends State<DashboardPage> {
         onDestinationSelected: (index) => setState(() => _selectedTab = index),
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.power_settings_new_rounded),
-            label: zvcText(context, 'Connect'),
+            icon: const Icon(Icons.home_rounded),
+            label: zvcText(context, 'Home'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.monitor_heart_outlined),
-            label: zvcText(context, 'Status'),
+            icon: const Icon(Icons.dns_rounded),
+            label: zvcText(context, 'Servers'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings_rounded),
+            label: zvcText(context, 'Settings'),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPowerHome(BuildContext context, bool connected, ColorScheme colors) {
-    final glow = connected ? const Color(0xFF55E6D0) : const Color(0xFF8277FF);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 18),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Spacer(),
-              Text('ZVC', style: TextStyle(
-                fontSize: 13, fontWeight: FontWeight.w900,
-                letterSpacing: 7, color: colors.onSurfaceVariant,
-              )),
-              const SizedBox(height: 12),
-              Text(
-                connected ? zvcText(context, 'Protected') :
-                    (_busy ? zvcText(context, 'Finding your route') : zvcText(context, 'Ready when you are')),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                connected ? zvcText(context, 'VPN connection is active') :
-                    zvcText(context, 'One tap. The best available route.'),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
-              ),
-              const SizedBox(height: 42),
-              Stack(alignment: Alignment.center, children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 350),
-                  width: 244, height: 244,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(color: glow.withValues(alpha: .13), blurRadius: 55, spreadRadius: 15),
-                      BoxShadow(color: glow.withValues(alpha: .08), blurRadius: 90, spreadRadius: 28),
-                    ],
-                    border: Border.all(color: glow.withValues(alpha: .24), width: 1.2),
+  Widget _buildDerafshStyleHome(BuildContext context, bool connected, ColorScheme colors) {
+    final accent = connected ? const Color(0xFF55E6D0) : const Color(0xFF9A8CFF);
+    final first = _ranked.where((e) => e.candidate.protocolVerified == true).firstOrNull;
+    final serverLabel = first?.candidate.name ?? first?.candidate.host ?? 'Automatic · Best route';
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxHeight < 690;
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [
+                  Text('ZVC', style: TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w900,
+                    letterSpacing: 4, color: colors.onSurfaceVariant)),
+                  const Spacer(),
+                  _Pill(connected ? 'PROTECTED' : 'READY'),
+                ]),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(
+                    height: compact ? 142 : 178,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft, end: Alignment.bottomRight,
+                        colors: [Color(0xFF17243A), Color(0xFF243E59), Color(0xFF111827)],
+                      ),
+                    ),
+                    child: Stack(children: [
+                      Positioned(right: -28, top: -54,
+                        child: Container(width: 210, height: 210,
+                          decoration: BoxDecoration(shape: BoxShape.circle,
+                            border: Border.all(color: accent.withValues(alpha: .12), width: 22)))),
+                      Positioned(left: -30, bottom: -100,
+                        child: Container(width: 220, height: 220,
+                          decoration: BoxDecoration(shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFF8277FF).withValues(alpha: .13), width: 30)))),
+                      Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.public_rounded, color: accent.withValues(alpha: .85), size: 42),
+                        const SizedBox(height: 8),
+                        Text(connected ? zvcText(context, 'Connected') : zvcText(context, 'Your route to the open internet'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                        const SizedBox(height: 4),
+                        Text(connected ? zvcText(context, 'VPN tunnel is active') : zvcText(context, 'One tap to find your best server'),
+                          style: const TextStyle(fontSize: 11, color: Color(0xFFB7C4D7))),
+                      ])),
+                    ]),
                   ),
                 ),
-                Container(
-                  width: 204, height: 204,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft, end: Alignment.bottomRight,
-                      colors: connected
-                          ? const [Color(0xFF55E6D0), Color(0xFF168D83)]
-                          : const [Color(0xFF8277FF), Color(0xFF4841B8)],
-                    ),
-                    boxShadow: [
-                      BoxShadow(color: glow.withValues(alpha: .30), blurRadius: 34, offset: const Offset(0, 12)),
-                    ],
+                SizedBox(height: compact ? 18 : 26),
+                Center(child: Stack(alignment: Alignment.center, children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 350),
+                    width: compact ? 148 : 170, height: compact ? 148 : 170,
+                    decoration: BoxDecoration(shape: BoxShape.circle,
+                      border: Border.all(color: accent.withValues(alpha: .18), width: 1.4),
+                      boxShadow: [BoxShadow(color: accent.withValues(alpha: .10), blurRadius: 35, spreadRadius: 8)]),
                   ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _busy ? null : _powerAction,
-                      child: Center(
-                        child: _busy
-                            ? const SizedBox(width: 54, height: 54,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3))
-                            : Icon(
-                                connected ? Icons.power_settings_new_rounded : Icons.bolt_rounded,
-                                size: 82, color: const Color(0xFF071016),
-                              ),
+                  Container(
+                    width: compact ? 124 : 142, height: compact ? 124 : 142,
+                    decoration: BoxDecoration(shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft, end: Alignment.bottomRight,
+                        colors: connected
+                          ? const [Color(0xFF55E6D0), Color(0xFF168D83)]
+                          : const [Color(0xFF9A8CFF), Color(0xFF5C50C8)]),
+                      boxShadow: [BoxShadow(color: accent.withValues(alpha: .26), blurRadius: 28, offset: const Offset(0, 9))]),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _busy ? null : _powerAction,
+                        child: Center(child: _busy
+                          ? const SizedBox(width: 38, height: 38, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3))
+                          : Icon(Icons.power_settings_new_rounded, size: compact ? 58 : 66, color: const Color(0xFF071016))),
                       ),
                     ),
                   ),
+                ])),
+                const SizedBox(height: 12),
+                Center(child: Text(
+                  _busy ? zvcText(context, 'CONNECTING…') :
+                    connected ? zvcText(context, 'CONNECTED') : zvcText(context, 'TAP TO CONNECT'),
+                  style: TextStyle(fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w900, color: accent))),
+                const SizedBox(height: 18),
+                Material(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => setState(() => _selectedTab = 1),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+                      child: Row(children: [
+                        Icon(Icons.location_on_outlined, color: colors.primary),
+                        const SizedBox(width: 10),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(zvcText(context, 'Server location'), style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant)),
+                          const SizedBox(height: 3),
+                          Text(serverLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                        ])),
+                        Icon(Icons.chevron_left_rounded, color: colors.onSurfaceVariant),
+                      ]),
+                    ),
+                  ),
                 ),
-              ]),
-              const SizedBox(height: 30),
-              Text(
-                _busy ? zvcText(context, 'PLEASE WAIT') :
-                    (connected ? zvcText(context, 'TAP TO DISCONNECT') : zvcText(context, 'TAP TO CONNECT')),
-                style: TextStyle(fontSize: 11, letterSpacing: 2.2,
-                  fontWeight: FontWeight.w900, color: glow),
-              ),
-              const SizedBox(height: 16),
-              if (_busy) const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 34),
-                child: LinearProgressIndicator(minHeight: 3),
-              ),
-              const Spacer(),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.shield_outlined, size: 16, color: colors.onSurfaceVariant),
-                const SizedBox(width: 7),
-                Flexible(child: Text(
-                  connected ? zvcText(context, 'Tunnel running · route verification pending')
-                      : zvcText(context, 'Connection details are available in Status'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
-                )),
-              ]),
-              const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 12),
+                if (_busy) const LinearProgressIndicator(minHeight: 2),
+                UpdateStatusBanner(),
+                const SizedBox(height: 8),
+                if (connected)
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _disconnectTunnel,
+                    icon: const Icon(Icons.power_settings_new_rounded),
+                    label: Text(zvcText(context, 'Disconnect')),
+                  ),
+                if (!connected && !_busy)
+                  Center(child: Text(zvcText(context, 'Choose a location or let ZVC find the fastest server'),
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant))),
+              ],
+            ),
           ),
         ),
-      ),
+      );
+    });
+  }
+
+  Widget _buildSettingsTab(BuildContext context, ColorScheme colors) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+      children: [
+        Text(zvcText(context, 'Settings'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 16),
+        Card(child: ListTile(
+          leading: const Icon(Icons.tune_rounded),
+          title: Text(zvcText(context, 'Appearance and language')),
+          subtitle: Text(zvcText(context, 'Theme and interface language')),
+          trailing: const Icon(Icons.chevron_left_rounded),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ZvcPreferencesPage(preferences: widget.preferences))),
+        )),
+        Card(child: ListTile(
+          leading: const Icon(Icons.inventory_2_outlined),
+          title: Text(zvcText(context, 'Profiles and subscriptions')),
+          subtitle: Text(zvcText(context, 'Import and manage VPN profiles')),
+          trailing: const Icon(Icons.chevron_left_rounded),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => SubscriptionPage(
+              repository: SubscriptionRepository(store: FlutterSecretStore()),
+              onProfileSelected: _connectCandidate))),
+        )),
+        Card(child: ListTile(
+          leading: const Icon(Icons.radar_rounded),
+          title: Text(zvcText(context, 'Scan and test servers')),
+          subtitle: Text(zvcText(context, 'Discover sources and verify routes')),
+          trailing: const Icon(Icons.chevron_left_rounded),
+          onTap: () => setState(() => _selectedTab = 1),
+        )),
+      ],
     );
   }
 
@@ -613,7 +680,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(zvcText(context, 'Connection status'),
+        Text(zvcText(context, 'Servers'),
           style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
         const SizedBox(height: 6),
         Text(_status, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
@@ -683,16 +750,6 @@ class _DashboardPageState extends State<DashboardPage> {
             icon: const Icon(Icons.stop_circle_outlined),
             label: Text(zvcText(context, 'DISCONNECT')),
           )),
-        TextButton.icon(
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => SubscriptionPage(
-              repository: SubscriptionRepository(store: FlutterSecretStore()),
-              onProfileSelected: _connectCandidate,
-            ),
-          )),
-          icon: const Icon(Icons.inventory_2_outlined),
-          label: Text(zvcText(context, 'Profiles and subscriptions')),
-        ),
       ]),
     );
   }
