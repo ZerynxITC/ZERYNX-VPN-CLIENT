@@ -25,6 +25,7 @@ class XrayTunSession {
 
   Process? _process;
   File? _configFile;
+  Map<String, List<String>>? _originalMacDns;
   XrayTunnelState state = XrayTunnelState.disconnected;
   String? lastError;
   String? verifiedExitIp;
@@ -100,6 +101,7 @@ class XrayTunSession {
       unawaited(process.exitCode.then((code) async {
         if (!identical(_process, process)) return;
         _process = null;
+        await _restoreMacDns();
         await _deleteConfig();
         if (state != XrayTunnelState.stopping) {
           state = XrayTunnelState.failed;
@@ -114,6 +116,7 @@ class XrayTunSession {
           'Xray TUN did not start. Check administrator/root and TUN adapter permissions.',
         );
       }
+      if (Platform.isMacOS) await _applyMacDns();
       await Future<void>.delayed(const Duration(seconds: 2));
       if (!identical(_process, process)) {
         throw StateError('Xray exited while establishing the TUN interface');
@@ -235,7 +238,7 @@ class XrayTunSession {
   }
 
   Future<void> disconnect() async {
-    if (_process == null && _configFile == null) {
+    if (_process == null && _configFile == null && _originalMacDns == null) {
       state = XrayTunnelState.disconnected;
       return;
     }
@@ -247,6 +250,7 @@ class XrayTunSession {
   }
 
   Future<void> _stopProcess() async {
+    await _restoreMacDns();
     final process = _process;
     _process = null;
     if (process != null) {
@@ -256,6 +260,79 @@ class XrayTunSession {
       } catch (_) {}
     }
     await _deleteConfig();
+  }
+
+  Future<void> _applyMacDns() async {
+    if (!Platform.isMacOS || _originalMacDns != null) return;
+    final listed = await Process.run('networksetup', ['-listallnetworkservices']);
+    if (listed.exitCode != 0) {
+      throw StateError('Could not list macOS network services for DNS routing');
+    }
+    final lines = listed.stdout.toString().split(RegExp(r'\r?\n'));
+    final services = lines.skip(1).map((line) => line.trim()).where(
+          (line) => line.isNotEmpty && !line.startsWith('*'),
+        ).toList(growable: false);
+    if (services.isEmpty) {
+      throw StateError('No active macOS network services were found');
+    }
+    final original = <String, List<String>>{};
+    _originalMacDns = original;
+    try {
+      for (final service in services) {
+        final current = await Process.run(
+          'networksetup',
+          ['-getdnsservers', service],
+        );
+        if (current.exitCode != 0) {
+          throw StateError('Could not read DNS settings for $service');
+        }
+        final values = current.stdout
+            .toString()
+            .split(RegExp(r'\r?\n'))
+            .map((line) => line.trim())
+            .where((line) =>
+                line.isNotEmpty && !line.toLowerCase().contains("there aren't any dns servers"))
+            .toList(growable: false);
+        original[service] = values;
+        final applied = await Process.run(
+          'networksetup',
+          ['-setdnsservers', service, '1.1.1.1', '1.0.0.1'],
+        );
+        if (applied.exitCode != 0) {
+          throw StateError('Could not route DNS through TUN for $service');
+        }
+      }
+      await Process.run('dscacheutil', ['-flushcache']);
+      await Process.run('killall', ['-HUP', 'mDNSResponder']);
+    } catch (_) {
+      await _restoreMacDns();
+      rethrow;
+    }
+  }
+
+  Future<void> _restoreMacDns() async {
+    final original = _originalMacDns;
+    if (!Platform.isMacOS || original == null) return;
+    var failed = false;
+    for (final entry in original.entries) {
+      final args = [
+        '-setdnsservers',
+        entry.key,
+        if (entry.value.isEmpty) 'Empty' else ...entry.value,
+      ];
+      try {
+        final result = await Process.run('networksetup', args);
+        if (result.exitCode != 0) failed = true;
+      } catch (_) {
+        failed = true;
+      }
+    }
+    _originalMacDns = null;
+    await Process.run('dscacheutil', ['-flushcache']);
+    await Process.run('killall', ['-HUP', 'mDNSResponder']);
+    if (failed) {
+      lastError = 'The tunnel stopped, but macOS DNS settings could not be fully restored. Set DNS back to Automatic in Network Settings.';
+    }
   }
 
   Future<void> _deleteConfig() async {
