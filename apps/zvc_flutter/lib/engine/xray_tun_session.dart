@@ -37,6 +37,11 @@ class XrayTunSession {
     if (candidate.rawUri == null) {
       throw const FormatException('Profile has no connection URI');
     }
+    if (candidate.protocol == CandidateProtocol.http) {
+      throw UnsupportedError(
+        'HTTP proxy profiles cannot carry full-device UDP traffic; use a TCP-only local proxy mode instead.',
+      );
+    }
     if (!const {'windows', 'linux', 'macos'}.contains(Platform.operatingSystem)) {
       throw UnsupportedError('Native Xray TUN is not available on this platform');
     }
