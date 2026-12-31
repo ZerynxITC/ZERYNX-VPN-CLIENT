@@ -42,6 +42,30 @@ jobs:
       - name: Generate native platform runners
         working-directory: apps/zvc_flutter
         run: flutter create --org com.zerynx --project-name zvc --platforms=windows,macos,linux,android .
+      - name: Install pinned Android Xray core
+        if: matrix.platform == 'android'
+        working-directory: apps/zvc_flutter
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/libs android/app/src/main/kotlin/com/zerynx/zvc
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/patterniha/AndroidLibXrayLite/releases/download/v26.12.30/libv2ray.aar \
+            --output android/app/libs/libv2ray.aar
+          echo "0fe8b1443d95279971128b66e5973e4e1dc88e3a7f68bcd896006d9afe9d7309  android/app/libs/libv2ray.aar" | sha256sum --check
+          cp android_native/MainActivity.kt android/app/src/main/kotlin/com/zerynx/zvc/MainActivity.kt
+          cp android_native/ZvcVpnService.kt android/app/src/main/kotlin/com/zerynx/zvc/ZvcVpnService.kt
+          cp android_native/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          marker = "dependencies {"
+          if marker not in s:
+              raise SystemExit("Android Gradle dependencies block not found")
+          s = s.replace(marker, marker + '\\n    implementation(files("libs/libv2ray.aar"))', 1)
+          p.write_text(s)
+          PY
       - name: Remove generated Flutter counter test (Unix)
         if: runner.os != 'Windows'
         working-directory: apps/zvc_flutter

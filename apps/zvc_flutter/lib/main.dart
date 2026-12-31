@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:flutter/services.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'benchmark/tcp_probe.dart';
 import 'domain/candidate_ranker.dart';
 import 'domain/config_candidate.dart';
 import 'domain/network_quality_history.dart';
@@ -12,6 +14,8 @@ import 'engine/xray_benchmark_engine.dart';
 import 'engine/xray_tun_session.dart';
 import 'subscriptions/subscription_page.dart';
 import 'subscriptions/subscription_repository.dart';
+
+const _androidVpnChannel = MethodChannel('com.zerynx.zvc/vpn');
 
 void main() => runApp(const ZvcApp());
 
@@ -44,6 +48,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   bool _busy = false;
+  bool _androidConnected = false;
   String _status = 'Ready to discover public sources';
   int _sourcesOk = 0;
   int _sourcesFailed = 0;
@@ -83,25 +88,46 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _connectCandidate(ConfigCandidate candidate) async {
-    if (Platform.isAndroid) {
-      setState(() => _status =
-          'Android requires the native VpnService/TUN file-descriptor adapter, which is not yet implemented.');
-      return;
-    }
     setState(() {
       _busy = true;
-      _status = 'Starting native Xray TUN and verifying system routing…';
+      _status = Platform.isAndroid
+          ? 'Requesting Android VPN permission and starting Xray TUN…'
+          : 'Starting native Xray TUN and verifying system routing…';
     });
-    final session = _tunSession ??= XrayTunSession();
     try {
-      await session.connect(candidate);
-      if (!mounted) return;
-      setState(() {
-        _status = 'VPN TUN connected • verified exit IP ${session.verifiedExitIp}';
-      });
+      if (Platform.isAndroid) {
+        final config = XrayConfigBuilder().buildTunnel(
+          candidate.rawUri!,
+          localPort: 10808,
+          platform: 'android',
+        );
+        await _androidVpnChannel.invokeMethod<void>('connect', {
+          'config': jsonEncode(config),
+        });
+        await Future<void>.delayed(const Duration(seconds: 2));
+        final status = await _androidVpnChannel.invokeMapMethod<String, dynamic>('status');
+        if (status?['state'] != 'connected') {
+          throw StateError(status?['error']?.toString() ?? 'Android TUN did not report a connected state');
+        }
+        if (!mounted) return;
+        setState(() {
+          _androidConnected = true;
+          _status = 'Android VPN TUN connected • Xray core active';
+        });
+      } else {
+        final session = _tunSession ??= XrayTunSession();
+        await session.connect(candidate);
+        if (!mounted) return;
+        setState(() {
+          _status = 'VPN TUN connected • verified exit IP ${session.verifiedExitIp}';
+        });
+      }
     } catch (error) {
       if (mounted) {
-        setState(() => _status = 'Tunnel failed: ${session.lastError ?? error}');
+        setState(() {
+          _androidConnected = false;
+          _status = 'Tunnel failed: ${error.toString()}';
+        });
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -109,18 +135,28 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _disconnectTunnel() async {
-    final session = _tunSession;
-    if (session == null) return;
     setState(() {
       _busy = true;
-      _status = 'Stopping VPN tunnel and restoring system routes/DNS…';
+      _status = 'Stopping VPN tunnel…';
     });
     try {
-      await session.disconnect();
-      if (mounted) {
-        setState(() => _status = session.lastError == null
-            ? 'VPN tunnel disconnected.'
-            : 'VPN disconnected • ${session.lastError}');
+      if (Platform.isAndroid) {
+        await _androidVpnChannel.invokeMethod<void>('disconnect');
+        if (mounted) {
+          setState(() {
+            _androidConnected = false;
+            _status = 'Android VPN tunnel disconnected.';
+          });
+        }
+      } else {
+        final session = _tunSession;
+        if (session == null) return;
+        await session.disconnect();
+        if (mounted) {
+          setState(() => _status = session.lastError == null
+              ? 'VPN tunnel disconnected.'
+              : 'VPN disconnected • ${session.lastError}');
+        }
       }
     } catch (error) {
       if (mounted) setState(() => _status = 'Disconnect failed: ${error.runtimeType}');
@@ -161,12 +197,16 @@ class _DashboardPageState extends State<DashboardPage> {
           final candidate = queue.removeAt(0);
           ConfigCandidate tested;
           if (Platform.isAndroid) {
-            // Android VPNService/TUN integration is a separate native adapter;
-            // never label a TCP port check as a verified VPN connection.
-            final probe = await TcpReachabilityProbe().test(
-              candidate.host!,
-              candidate.port!,
+            final config = XrayConfigBuilder().build(
+              candidate.rawUri!,
+              localPort: 10809,
             );
+            final probe = await _androidVpnChannel.invokeMapMethod<String, dynamic>(
+              'testCandidate',
+              {'config': jsonEncode(config)},
+            );
+            final latency = (probe?['latencyMs'] as num?)?.toDouble();
+            final verified = latency != null && latency > 0;
             tested = ConfigCandidate(
               id: candidate.id,
               protocol: candidate.protocol,
@@ -176,10 +216,10 @@ class _DashboardPageState extends State<DashboardPage> {
               port: candidate.port,
               name: candidate.name,
               countryCode: candidate.countryCode,
-              latencyMs: probe.latencyMs,
-              successRate: probe.reachable ? 1 : 0,
-              stability: probe.reachable ? .25 : 0,
-              protocolVerified: false,
+              latencyMs: verified ? latency : null,
+              successRate: verified ? 1 : 0,
+              stability: verified ? .4 : 0,
+              protocolVerified: verified,
               lastTestedAt: DateTime.now(),
             );
           } else {
@@ -391,7 +431,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   Text(_status,
                       style: const TextStyle(
                           color: Color(0xFF55E6D0), fontSize: 12)),
-                  if (_tunSession?.isConnected == true)
+                  if (_tunSession?.isConnected == true || _androidConnected)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(

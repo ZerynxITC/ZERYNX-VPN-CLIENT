@@ -32,15 +32,19 @@ class XrayConfigBuilder {
     required int localPort,
     required String platform,
   }) {
-    if (!const {'windows', 'linux', 'macos'}.contains(platform)) {
-      throw UnsupportedError('Xray desktop TUN is unavailable on $platform');
+    if (!const {'windows', 'linux', 'macos', 'android'}.contains(platform)) {
+      throw UnsupportedError('Xray TUN is unavailable on $platform');
     }
     final outbound = _outbound(rawUri);
     final tunSettings = <String, dynamic>{
       'mtu': 1420,
-      'gateway': ['198.18.0.1/30', 'fd00:7a76:63::1/126'],
-      'autoSystemRoutingTable': ['0.0.0.0/0', '::/0'],
-      'autoOutboundsInterface': 'auto',
+      'gateway': platform == 'android'
+          ? ['10.111.0.1/30', 'fd00:7a76:63::1/126']
+          : ['198.18.0.1/30', 'fd00:7a76:63::1/126'],
+      if (platform != 'android') ...{
+        'autoSystemRoutingTable': ['0.0.0.0/0', '::/0'],
+        'autoOutboundsInterface': 'auto',
+      },
       if (platform == 'linux') 'autoSystemDnsToGateway': true,
       if (platform == 'windows') ...{
         'dns': ['1.1.1.1', '1.0.0.1'],
