@@ -2,7 +2,7 @@ name: ZVC Build
 
 concurrency:
   group: zvc-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   workflow_dispatch:
