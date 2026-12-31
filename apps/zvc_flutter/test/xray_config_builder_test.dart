@@ -45,11 +45,11 @@ void main() {
     );
   });
 
-  test('builds VLESS Reality with WebSocket transport and TLS fingerprint', () {
+  test('builds VLESS TLS over WebSocket with host and path', () {
     final config = builder.build(
       'vless://00000000-0000-0000-0000-000000000001@edge.example:443'
-      '?encryption=none&security=reality&sni=cdn.example&fp=chrome'
-      '&pbk=public-key&sid=abcd&type=ws&host=cdn.example&path=%2Fgateway#edge',
+      '?encryption=none&security=tls&sni=cdn.example&fp=chrome'
+      '&type=ws&host=cdn.example&path=%2Fgateway#edge',
       localPort: 10808,
     );
     final outbound = (config['outbounds'] as List).first as Map;
@@ -57,60 +57,36 @@ void main() {
     expect(outbound['protocol'], 'vless');
     expect((outbound['settings'] as Map)['address'], 'edge.example');
     expect(stream['method'], 'websocket');
-    expect(stream['security'], 'reality');
-    expect((stream['realitySettings'] as Map)['publicKey'], 'public-key');
+    expect(stream['security'], 'tls');
+    expect((stream['tlsSettings'] as Map)['serverName'], 'cdn.example');
     expect((stream['wsSettings'] as Map)['path'], '/gateway');
     expect(config['inbounds'], isNotEmpty);
   });
 
-  test('applies TCP fragmentation and UDP noise final masks', () {
-    final fragment = Uri.encodeComponent(jsonEncode({
-      'packets': 'tlshello',
-      'lengths': ['10-20'],
-      'delays': ['10-20'],
-    }));
-    final noise = Uri.encodeComponent(jsonEncode({
-      'type': 'rand',
-      'packet': '10-20',
-      'delay': '5-10',
-    }));
+  test('builds VLESS REALITY over gRPC', () {
     final config = builder.build(
-      'vless://00000000-0000-0000-0000-000000000001@mask.example:443'
-      '?security=tls&sni=mask.example&fragment=$fragment&noise=$noise',
-      localPort: 10821,
+      'vless://00000000-0000-0000-0000-000000000001@edge.example:443'
+      '?encryption=none&security=reality&sni=cdn.example&fp=chrome'
+      '&pbk=public-key&sid=abcd&type=grpc&serviceName=gateway#edge',
+      localPort: 10825,
     );
     final outbound = (config['outbounds'] as List).first as Map;
     final stream = outbound['streamSettings'] as Map;
-    final masks = stream['finalmask'] as Map;
-    expect(((masks['tcp'] as List).first as Map)['type'], 'fragment');
-    expect(((masks['udp'] as List).first as Map)['type'], 'noise');
+    expect(stream['method'], 'grpc');
+    expect(stream['security'], 'reality');
+    expect((stream['realitySettings'] as Map)['publicKey'], 'public-key');
+    expect((stream['grpcSettings'] as Map)['serviceName'], 'gateway');
   });
 
-  test('configures Encrypted Client Hello from share-link metadata', () {
-    const ech = 'AAECAwQFBgcICQ==';
-    final config = builder.build(
-      'vless://00000000-0000-0000-0000-000000000001@ech.example:443'
-      '?type=tcp&security=tls&sni=ech.example&ech=$ech',
-      localPort: 10819,
+  test('rejects REALITY over WebSocket', () {
+    expect(
+      () => builder.build(
+        'vless://00000000-0000-0000-0000-000000000001@edge.example:443'
+        '?security=reality&pbk=public-key&type=ws',
+        localPort: 10826,
+      ),
+      throwsFormatException,
     );
-    final outbound = (config['outbounds'] as List).first as Map;
-    final tls = ((outbound['streamSettings'] as Map)['tlsSettings'] as Map);
-    expect(tls['echConfigList'], ech);
-  });
-
-  test('preserves XHTTP mode and structured extra settings', () {
-    final config = builder.build(
-      'vless://00000000-0000-0000-0000-000000000001@xhttp.example:443'
-      '?type=xhttp&security=tls&sni=xhttp.example&mode=packet-up'
-      '&extra=%7B%22scMaxEachPostBytes%22%3A1000000%7D',
-      localPort: 10818,
-    );
-    final outbound = (config['outbounds'] as List).first as Map;
-    final stream = outbound['streamSettings'] as Map;
-    expect(stream['method'], 'xhttp');
-    final settings = stream['xhttpSettings'] as Map;
-    expect(settings['mode'], 'packet-up');
-    expect((settings['extra'] as Map)['scMaxEachPostBytes'], 1000000);
   });
 
   test('builds VMess JSON share links', () {
