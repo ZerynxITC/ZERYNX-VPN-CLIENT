@@ -97,6 +97,22 @@ void main() {
     expect(peer['allowedIPs'], ['0.0.0.0/0', '::/0']);
   });
 
+  test('builds MASQUE CONNECT-IP outbound with TLS and HTTP/3', () {
+    final config = builder.build(
+      'masque://user:pass@masque.example:443?sni=masque.example&alpn=h3',
+      localPort: 10816,
+    );
+    final outbound = (config['outbounds'] as List).first as Map;
+    expect(outbound['protocol'], 'masque');
+    final stream = outbound['streamSettings'] as Map;
+    expect(stream['network'], 'masque');
+    expect(stream['security'], 'tls');
+    expect((stream['tlsSettings'] as Map)['alpn'], ['h3']);
+    final settings = stream['masqueSettings'] as Map;
+    expect(settings['user'], 'user');
+    expect(settings['pass'], 'pass');
+  });
+
   test('rejects protocols without an implemented outbound adapter', () {
     expect(
       () => builder.build('tuic://secret@node.example:443', localPort: 10812),
