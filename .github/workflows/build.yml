@@ -7,7 +7,7 @@ on:
   pull_request:
 concurrency:
   group: zvc-android-windows-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -121,7 +121,7 @@ jobs:
           done
       - name: Install and launch Android APK on emulator
         if: matrix.platform == 'android'
-        timeout-minutes: 20
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -129,42 +129,53 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
-          emulator-boot-timeout: 600
-          disable-linux-hw-accel: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-boot-timeout: 360
+          disable-linux-hw-accel: false
           script: |
             set -euo pipefail
-            timeout 90s adb wait-for-device
-            for attempt in $(seq 1 60); do
-              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
-                break
-              fi
-              if [ "$attempt" -eq 60 ]; then
-                echo "Android emulator did not finish booting."
-                adb logcat -d -t 300 || true
-                exit 1
-              fi
-              sleep 5
-            done
+            timeout 60s adb wait-for-device
+            adb logcat -c
             timeout 90s adb install -r apps/zvc_flutter/ZVC-1.2.0-Android-x86_64.apk
             timeout 30s adb shell monkey -p com.zerynx.zvc 1
             launched=false
-            for attempt in $(seq 1 30); do
+            for attempt in $(seq 1 20); do
               if adb shell pidof com.zerynx.zvc >/dev/null 2>&1; then
                 launched=true
                 break
               fi
-              sleep 2
+              sleep 1
             done
+            adb shell dumpsys activity activities > android-emulator-activities.txt || true
+            adb logcat -d -t 1000 > android-emulator-diagnostics.log || true
             if [ "$launched" != "true" ]; then
               echo "ZVC did not remain running after launch."
-              adb logcat -d -t 500 || true
-              adb shell dumpsys activity activities || true
+              cat android-emulator-diagnostics.log || true
+              cat android-emulator-activities.txt || true
               exit 1
             fi
-            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
+            if ! grep -E "mResumedActivity|topResumedActivity" android-emulator-activities.txt | grep -q "com.zerynx.zvc"; then
+              echo "ZVC process exists but its activity is not resumed."
+              cat android-emulator-diagnostics.log || true
+              cat android-emulator-activities.txt || true
+              exit 1
+            fi
+            if grep -E "FATAL EXCEPTION|Fatal signal|Process: com.zerynx.zvc" android-emulator-diagnostics.log; then
+              echo "Fatal Android crash detected in ZVC logcat."
+              exit 1
+            fi
+      - name: Upload Android emulator diagnostics
+        if: always() && matrix.platform == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zvc-android-emulator-diagnostics
+          path: |
+            android-emulator-diagnostics.log
+            android-emulator-activities.txt
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Install Inno Setup
         if: matrix.platform == 'windows'
         shell: pwsh
