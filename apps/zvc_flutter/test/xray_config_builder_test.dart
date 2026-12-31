@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zvc/engine/xray_config_builder.dart';
 
 void main() {
-  const builder = XrayConfigBuilder();
+  final builder = XrayConfigBuilder();
 
   test('builds VLESS Reality with WebSocket transport and TLS fingerprint', () {
     final config = builder.build(
