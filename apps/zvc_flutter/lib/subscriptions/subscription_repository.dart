@@ -243,6 +243,21 @@ class SubscriptionRepository {
     return _parser.parseText(content, sourceId: id);
   }
 
+  Future<String> exportText(String id) async {
+    final entries = await list();
+    if (!entries.any((entry) => entry.id == id)) {
+      throw StateError('Unknown subscription');
+    }
+    final content = await _store.read(_contentKey(id));
+    if (content == null || content.isEmpty) {
+      throw StateError('No cached profile content is available to export');
+    }
+    if (utf8.encode(content).length > _maxContentBytes) {
+      throw const FormatException('Export exceeds the 2 MiB safety limit');
+    }
+    return content;
+  }
+
   Future<void> setEnabled(String id, bool enabled) async {
     final entries = (await list()).toList();
     final index = entries.indexWhere((entry) => entry.id == id);
