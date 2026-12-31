@@ -51,6 +51,13 @@ class _DashboardPageState extends State<DashboardPage> {
   List<RankedCandidate> _ranked = const [];
   XrayTunSession? _tunSession;
 
+  @override
+  void initState() {
+    super.initState();
+    _tunSession = XrayTunSession();
+    unawaited(_tunSession!.recoverPreviousSystemDns());
+  }
+
   Future<void> _smartConnect() async {
     final eligible = _ranked
         .where((item) =>
