@@ -154,6 +154,14 @@ class XrayBenchmarkEngine {
       final config = _builder.build(candidate.rawUri!, localPort: port);
       configFile = File('${directory.path}/probe-$port.json');
       await configFile.writeAsString(jsonEncode(config), flush: true);
+      final validation = await Process.run(
+        executable,
+        ['run', '-test', '-c', configFile.path],
+        workingDirectory: directory.path,
+      );
+      if (validation.exitCode != 0) {
+        throw const FormatException('Xray rejected the generated protocol configuration');
+      }
       process = await Process.start(
         executable,
         ['run', '-c', configFile.path],
