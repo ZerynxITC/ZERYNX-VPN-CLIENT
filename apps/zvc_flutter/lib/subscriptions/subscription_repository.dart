@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../domain/config_candidate.dart';
 import '../domain/config_parser.dart';
+import 'subscription_downloader.dart';
 
 abstract interface class SecretStore {
   Future<String?> read(String key);
@@ -192,6 +193,27 @@ class SubscriptionRepository {
     }
     await _writeIndex(entries);
     return entry;
+  }
+
+  Future<void> refreshRemote(
+    String id, {
+    SubscriptionDownloader? downloader,
+  }) async {
+    final entries = await list();
+    final matches = entries.where((entry) => entry.id == id);
+    if (matches.isEmpty || matches.first.kind != 'remote') {
+      throw StateError('Unknown remote subscription');
+    }
+    final uri = Uri.parse(matches.first.url!);
+    final client = downloader ?? HttpsSubscriptionDownloader();
+    try {
+      final text = await client.download(uri);
+      await storeDownloadedContent(id, text);
+    } finally {
+      if (client is HttpsSubscriptionDownloader && downloader == null) {
+        client.close();
+      }
+    }
   }
 
   Future<void> storeDownloadedContent(String id, String text) async {
