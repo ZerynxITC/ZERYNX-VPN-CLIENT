@@ -709,7 +709,7 @@ class _DashboardPageState extends State<DashboardPage> {
           icon: _busy
               ? const Icon(Icons.stop_circle_outlined)
               : const Icon(Icons.radar_rounded),
-          label: Text(_busy ? 'STOP SCAN · KEEP RESULTS' : zvcText(context, 'SCAN & TEST CONFIGS')),
+          label: Text(_busy ? zvcText(context, 'STOP SCAN · KEEP RESULTS') : zvcText(context, 'SCAN & TEST CONFIGS')),
         )),
         const SizedBox(height: 14),
         GridView.count(
