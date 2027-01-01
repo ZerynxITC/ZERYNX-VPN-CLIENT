@@ -42,33 +42,44 @@ class SourceManager {
     'github-releases.githubusercontent.com',
   };
 
-  Future<SourceResult> collect({List<SourceDefinition> sources = publicSources}) async {
+  Future<SourceResult> collect({
+    List<SourceDefinition> sources = publicSources,
+    void Function(List<ConfigCandidate> batch, int total)? onCandidates,
+    bool Function()? shouldStop,
+  }) async {
     final all = <String, ConfigCandidate>{};
     final budget = _ByteBudget(_maxTotalBytes);
     var ok = 0;
     var failed = 0;
     final expandedSources = List<SourceDefinition>.from(sources);
     try {
-      final manifestText = await _download(_derafshChannelManifest, budget);
+      if (shouldStop?.call() != true) {
+        final manifestText = await _download(_derafshChannelManifest, budget);
       final dynamicChannels = parseDerafshChannelManifest(manifestText);
       final knownUrls = expandedSources.map((source) => source.url.toLowerCase()).toSet();
-      expandedSources.addAll(
-        dynamicChannels.where((source) => knownUrls.add(source.url.toLowerCase())),
-      );
+        expandedSources.addAll(
+          dynamicChannels.where((source) => knownUrls.add(source.url.toLowerCase())),
+        );
+      }
     } catch (_) {
       // Keep the curated built-in catalog usable if the optional manifest is unavailable.
       failed++;
     }
     final queue = List<SourceDefinition>.from(expandedSources);
     Future<void> worker() async {
-      while (queue.isNotEmpty && !budget.exhausted) {
+      while (queue.isNotEmpty && !budget.exhausted && shouldStop?.call() != true) {
         final source = queue.removeAt(0);
         try {
           final body = await _download(source.url, budget);
           final parsed = _parser.parseText(body, sourceId: source.id);
+          final fresh = <ConfigCandidate>[];
           for (final item in parsed) {
-            all.putIfAbsent(item.id, () => item);
+            if (!all.containsKey(item.id)) {
+              all[item.id] = item;
+              fresh.add(item);
+            }
           }
+          if (fresh.isNotEmpty) onCandidates?.call(fresh, all.length);
           ok++;
         } catch (_) {
           failed++;
