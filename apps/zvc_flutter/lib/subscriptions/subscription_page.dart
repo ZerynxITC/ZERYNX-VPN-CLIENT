@@ -115,6 +115,21 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     urlController.dispose();
   }
 
+  Future<void> _refreshAll() async {
+    try {
+      final result = await widget.repository.refreshAll();
+      await _reload();
+      if (!mounted) return;
+      final message =
+          'Updated ${result.refreshedIds.length} • Failed ${result.failedIds.length} • Skipped ${result.skippedCount}';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Refresh all failed: $error');
+    }
+  }
+
   Future<void> _refreshRemote(SubscriptionEntry entry) async {
     try {
       await widget.repository.refreshRemote(entry.id);
@@ -346,6 +361,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         appBar: AppBar(
           title: Text(zvcText(context, 'PROFILES & SUBSCRIPTIONS')),
           actions: [
+            IconButton(
+              tooltip: zvcText(context, 'Refresh all subscriptions'),
+              onPressed: _loading ? null : _refreshAll,
+              icon: const Icon(Icons.sync_alt),
+            ),
             IconButton(
               tooltip: zvcText(context, 'Add HTTPS subscription'),
               onPressed: _addRemote,
