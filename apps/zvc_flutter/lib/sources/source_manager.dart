@@ -10,10 +10,13 @@ class SourceResult {
     required this.candidates,
     required this.sourcesSucceeded,
     required this.sourcesFailed,
+    this.failureReasons = const [],
   });
   final List<ConfigCandidate> candidates;
   final int sourcesSucceeded;
   final int sourcesFailed;
+  /// Sanitized source-level failure summaries; never includes feed URLs or config secrets.
+  final List<String> failureReasons;
 }
 
 class SourceManager {
@@ -51,6 +54,7 @@ class SourceManager {
     final budget = _ByteBudget(_maxTotalBytes);
     var ok = 0;
     var failed = 0;
+    final failureReasons = <String>[];
     final expandedSources = List<SourceDefinition>.from(sources);
     try {
       if (shouldStop?.call() != true) {
@@ -61,9 +65,10 @@ class SourceManager {
           dynamicChannels.where((source) => knownUrls.add(source.url.toLowerCase())),
         );
       }
-    } catch (_) {
+    } catch (error) {
       // Keep the curated built-in catalog usable if the optional manifest is unavailable.
       failed++;
+      failureReasons.add('Derafsh manifest: ${_safeFailure(error)}');
     }
     final queue = List<SourceDefinition>.from(expandedSources);
     Future<void> worker() async {
@@ -81,8 +86,9 @@ class SourceManager {
           }
           if (fresh.isNotEmpty) onCandidates?.call(fresh, all.length);
           ok++;
-        } catch (_) {
+        } catch (error) {
           failed++;
+          failureReasons.add('${source.id}: ${_safeFailure(error)}');
         }
       }
     }
@@ -91,6 +97,7 @@ class SourceManager {
       candidates: all.values.toList(growable: false),
       sourcesSucceeded: ok,
       sourcesFailed: failed,
+      failureReasons: failureReasons.take(8).toList(growable: false),
     );
   }
 
@@ -133,6 +140,15 @@ class SourceManager {
     if (!_allowedHosts.contains(uri.host.toLowerCase())) {
       throw const HttpException('Source host is not in the public-source allowlist');
     }
+  }
+
+  String _safeFailure(Object error) {
+    if (error is SocketException) return 'network unavailable or connection refused';
+    if (error is HandshakeException) return 'TLS handshake failed';
+    if (error is HttpException) return error.message;
+    if (error is FormatException) return 'invalid response encoding or format';
+    if (error is TimeoutException) return 'source timed out';
+    return error.runtimeType.toString();
   }
 
   void close() => _client.close(force: true);
