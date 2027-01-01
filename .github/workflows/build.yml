@@ -16,15 +16,8 @@ jobs:
   build:
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            platform: windows
-          - os: ubuntu-22.04
-            platform: android
+      matrix: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[android-only]') && '{"include":[{"os":"ubuntu-22.04","platform":"android"}]}' || '{"include":[{"os":"windows-latest","platform":"windows"},{"os":"ubuntu-22.04","platform":"android"}]}') }}
     runs-on: ${{ matrix.os }}
-    # Commits marked [android-only] validate/release Android without rebuilding the already-published Windows client.
-    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[android-only]') || matrix.platform == 'android' }}
     steps:
       - uses: actions/checkout@v4
       - name: Set up Java 21 for Android Gradle
