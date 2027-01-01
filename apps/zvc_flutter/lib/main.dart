@@ -287,8 +287,26 @@ class _DashboardPageState extends State<DashboardPage> {
 
     final manager = SourceManager();
     final engine = XrayBenchmarkEngine();
+    final ranker = const CandidateRanker();
+    final discoveredById = <String, ConfigCandidate>{};
     try {
-      final result = await manager.collect();
+      final result = await manager.collect(
+        shouldStop: () => _stopScanRequested,
+        onCandidates: (batch, total) {
+          for (final candidate in batch) {
+            discoveredById.putIfAbsent(candidate.id, () => candidate);
+          }
+          if (mounted) {
+            setState(() {
+              _discovered = total;
+              _ranked = ranker.rank(discoveredById.values).take(20).toList(growable: false);
+              _status = _stopScanRequested
+                  ? 'Stopping source discovery · $total configurations kept'
+                  : 'Found $total configurations · displaying results while sources load…';
+            });
+          }
+        },
+      );
       if (!mounted) return;
       setState(() {
         _sourcesOk = result.sourcesSucceeded;
@@ -299,15 +317,21 @@ class _DashboardPageState extends State<DashboardPage> {
             : 'Starting the local Xray engine for protocol-level HTTPS probes…';
       });
 
-      // Fast path: test a bounded, source-balanced sample and stop as soon as 8
-      // genuinely working candidates are found for this network.
-      final candidates = _balancedProbeBatch(result.candidates, limit: 80);
+      if (_stopScanRequested) {
+        if (mounted) {
+          setState(() {
+            _status = 'Scan stopped · ${result.candidates.length} discovered configurations kept; no new probes started.';
+          });
+        }
+        return;
+      }
+
+      // Test a source-balanced sample; discovery results remain visible while probes run.
+      final candidates = _balancedProbeBatch(result.candidates, limit: 500);
       final queue = List<ConfigCandidate>.from(candidates);
       final measured = <ConfigCandidate>[];
       const targetHealthy = 8;
       bool enoughHealthy = false;
-      final ranker = const CandidateRanker();
-
       Future<void> worker() async {
         while (queue.isNotEmpty && !enoughHealthy && !_stopScanRequested) {
           final candidate = queue.removeAt(0);
@@ -359,6 +383,7 @@ class _DashboardPageState extends State<DashboardPage> {
             );
           }
           measured.add(tested);
+          discoveredById[tested.id] = tested;
           if (tested.protocolVerified == true &&
               measured.where((item) => item.protocolVerified == true).length >= targetHealthy) {
             enoughHealthy = true;
@@ -367,7 +392,7 @@ class _DashboardPageState extends State<DashboardPage> {
           if (mounted) {
             setState(() {
               _tested = measured.length;
-              _ranked = ranker.rank(measured).take(20).toList(growable: false);
+              _ranked = ranker.rank(discoveredById.values).take(20).toList(growable: false);
               _status = _stopScanRequested
                   ? 'Stopping scan · ${measured.length} results kept'
                   : enoughHealthy
@@ -390,7 +415,7 @@ class _DashboardPageState extends State<DashboardPage> {
       final verifiedCount = historyEnriched.where((item) => item.protocolVerified == true).length;
       final rejectedCount = historyEnriched.length - verifiedCount;
       setState(() {
-        _ranked = shortlist;
+        _ranked = ranker.rank(discoveredById.values).take(20).toList(growable: false);
         _status = _stopScanRequested
             ? 'Scan stopped. Kept ${measured.length} results ($verifiedCount verified, $rejectedCount checked/rejected).'
             : 'Quick scan complete: showing the best ${shortlist.length} routes for this network ($verifiedCount verified, $rejectedCount checked/rejected).';
