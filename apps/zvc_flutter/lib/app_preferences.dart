@@ -42,6 +42,7 @@ const Map<String, Map<String, String>> _translations = {
     'Tunnel running · route verification pending': 'تونل فعال است · بررسی نهایی مسیر باقی مانده',
     'Connection status': 'وضعیت اتصال',
     'SCAN & TEST CONFIGS': 'اسکن و آزمایش کانفیگ‌ها',
+    'STOP SCAN · KEEP RESULTS': 'توقف اسکن · حفظ نتایج',
     'SCANNING…': 'در حال اسکن…',
     'BEST AVAILABLE ROUTES': 'بهترین مسیرهای موجود',
     'No results yet. Start a scan.': 'هنوز نتیجه‌ای نیست. اسکن را شروع کنید.',
