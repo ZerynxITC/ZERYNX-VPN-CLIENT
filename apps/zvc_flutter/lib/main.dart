@@ -152,6 +152,7 @@ class _DashboardPageState extends State<DashboardPage> {
   int _tested = 0;
   List<RankedCandidate> _ranked = const [];
   XrayTunSession? _tunSession;
+  SourceManager? _activeSourceManager;
 
   @override
   void initState() {
@@ -272,7 +273,8 @@ class _DashboardPageState extends State<DashboardPage> {
   void _stopScan() {
     if (!_busy) return;
     _stopScanRequested = true;
-    setState(() => _status = 'Stopping scan after current probes finish…');
+    _activeSourceManager?.close();
+    setState(() => _status = 'Stopping scan · keeping every configuration found so far…');
   }
 
   Future<void> _discoverAndPreflight() async {
@@ -286,6 +288,7 @@ class _DashboardPageState extends State<DashboardPage> {
     });
 
     final manager = SourceManager();
+    _activeSourceManager = manager;
     final engine = XrayBenchmarkEngine();
     final ranker = const CandidateRanker();
     final discoveredById = <String, ConfigCandidate>{};
@@ -424,6 +427,7 @@ class _DashboardPageState extends State<DashboardPage> {
       if (mounted) setState(() => _status = 'Discovery failed: $error');
     } finally {
       manager.close();
+      if (identical(_activeSourceManager, manager)) _activeSourceManager = null;
       engine.dispose();
       if (mounted) setState(() => _busy = false);
     }
@@ -767,9 +771,10 @@ class _DashboardPageState extends State<DashboardPage> {
                 final candidate = item.candidate;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(candidate.latencyMs == null
-                      ? Icons.portable_wifi_off : Icons.wifi_tethering,
-                    color: candidate.latencyMs == null ? colors.onSurfaceVariant : colors.primary),
+                  leading: Icon(candidate.protocolVerified == true
+                      ? Icons.wifi_tethering : candidate.lastTestedAt == null
+                          ? Icons.hourglass_top_rounded : Icons.portable_wifi_off,
+                    color: candidate.protocolVerified == true ? colors.primary : colors.onSurfaceVariant),
                   title: Text(candidate.name ?? candidate.host ?? 'Unknown endpoint',
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
@@ -777,7 +782,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: colors.onSurfaceVariant, fontSize: 10)),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(candidate.latencyMs == null ? 'OFFLINE' : '${candidate.latencyMs!.toStringAsFixed(0)} ms',
+                    Text(candidate.lastTestedAt == null ? 'FOUND' : candidate.protocolVerified != true ? 'FAILED' : '${candidate.latencyMs?.toStringAsFixed(0) ?? '—'} ms',
                       style: TextStyle(fontSize: 10, color: colors.primary, fontWeight: FontWeight.w700)),
                     IconButton(
                       onPressed: _busy || candidate.protocolVerified != true ||
