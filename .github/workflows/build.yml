@@ -278,6 +278,7 @@ jobs:
             apps/zvc_flutter/ZVC-1.2.0-Android-*.apk
           if-no-files-found: error
       - name: Publish this platform beta immediately
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release-beta]')
         env:
           GH_TOKEN: ${{ github.token }}
           PLATFORM: ${{ matrix.platform }}
