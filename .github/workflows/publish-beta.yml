@@ -16,8 +16,11 @@ concurrency:
 
 jobs:
   publish:
+    # Never publish an incomplete main-branch build automatically. A deliberate
+    # release commit must carry [release-beta] after parity and device gates pass.
     if: >-
-      github.event.workflow_run.conclusion == 'success'
+      github.event.workflow_run.conclusion == 'success' &&
+      contains(github.event.workflow_run.head_commit.message, '[release-beta]')
     runs-on: ubuntu-latest
     steps:
       - name: Download Android and Windows build artifacts
@@ -33,12 +36,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s release-assets/ZERYNX-VPN-CLIENT-Setup-1.2.0.exe
+          echo "Downloaded release payload:"
+          find release-assets -maxdepth 3 -type f -printf '%p (%s bytes)\\n' | sort
+          test -s release-assets/dist/ZERYNX-VPN-CLIENT-Setup-1.2.0.exe
           test -s release-assets/ZVC-1.2.0-Windows-x64-portable.zip
           test -s release-assets/ZVC-1.2.0-Android-armeabi-v7a.apk
           test -s release-assets/ZVC-1.2.0-Android-arm64-v8a.apk
           test -s release-assets/ZVC-1.2.0-Android-x86_64.apk
-          ls -lh release-assets
 
       - name: Publish beta prerelease
         env:
@@ -46,7 +50,12 @@ jobs:
           TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          gh release create v1.2.0-beta.1 release-assets/* \
+          gh release create v1.2.0-beta.1 \
+            release-assets/dist/ZERYNX-VPN-CLIENT-Setup-1.2.0.exe \
+            release-assets/ZVC-1.2.0-Windows-x64-portable.zip \
+            release-assets/ZVC-1.2.0-Android-armeabi-v7a.apk \
+            release-assets/ZVC-1.2.0-Android-arm64-v8a.apk \
+            release-assets/ZVC-1.2.0-Android-x86_64.apk \
             --repo "${GITHUB_REPOSITORY}" \
             --target "${TARGET_SHA}" \
             --title "ZERYNX VPN Client 1.2.0 Beta 1" \
