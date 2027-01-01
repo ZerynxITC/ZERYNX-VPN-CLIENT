@@ -143,6 +143,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   int _selectedTab = 0;
   bool _busy = false;
+  bool _stopScanRequested = false;
   bool _androidConnected = false;
   String _status = 'Ready to discover public sources';
   int _sourcesOk = 0;
@@ -268,8 +269,15 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  void _stopScan() {
+    if (!_busy) return;
+    _stopScanRequested = true;
+    setState(() => _status = 'Stopping scan after current probes finish…');
+  }
+
   Future<void> _discoverAndPreflight() async {
     if (_busy) return;
+    _stopScanRequested = false;
     setState(() {
       _busy = true;
       _status = 'Collecting public feeds on this network…';
@@ -298,9 +306,10 @@ class _DashboardPageState extends State<DashboardPage> {
       final measured = <ConfigCandidate>[];
       const targetHealthy = 8;
       bool enoughHealthy = false;
+      final ranker = const CandidateRanker();
 
       Future<void> worker() async {
-        while (queue.isNotEmpty && !enoughHealthy) {
+        while (queue.isNotEmpty && !enoughHealthy && !_stopScanRequested) {
           final candidate = queue.removeAt(0);
           ConfigCandidate tested;
           try {
@@ -358,33 +367,32 @@ class _DashboardPageState extends State<DashboardPage> {
           if (mounted) {
             setState(() {
               _tested = measured.length;
-              _status = enoughHealthy
-                  ? 'Found $targetHealthy working routes. Ranking the best matches for this network…'
-                  : 'Tested ${measured.length}/${candidates.length} candidates · ${measured.where((item) => item.protocolVerified == true).length}/$targetHealthy good routes';
+              _ranked = ranker.rank(measured).take(20).toList(growable: false);
+              _status = _stopScanRequested
+                  ? 'Stopping scan · ${measured.length} results kept'
+                  : enoughHealthy
+                      ? 'Found $targetHealthy working routes. Ranking the best matches for this network…'
+                      : 'Tested ${measured.length}/${candidates.length} candidates · ${measured.where((item) => item.protocolVerified == true).length}/$targetHealthy good routes';
             });
           }
         }
       }
 
-      final parallelism = Platform.isAndroid ? 1 : 3;
+      // Bounded parallel probes remove Android's previous one-by-one bottleneck.
+      // Keep concurrency conservative to avoid saturating mobile radios or Xray.
+      final parallelism = Platform.isAndroid ? 4 : 3;
       await Future.wait(List.generate(parallelism, (_) => worker()));
       final historyEnriched = await NetworkQualityHistory(
         store: FlutterSecretStore(),
       ).applyAndRecord(measured);
-      final ranker = const CandidateRanker();
-      final shortlist = Platform.isAndroid
-          ? ranker.rank(historyEnriched)
-              .where((item) => item.candidate.latencyMs != null)
-              .take(8)
-              .toList(growable: false)
-          : ranker.bestVerified(historyEnriched, limit: 8);
+      final shortlist = ranker.bestVerified(historyEnriched, limit: 8);
       if (!mounted) return;
       final verifiedCount = historyEnriched.where((item) => item.protocolVerified == true).length;
       final rejectedCount = historyEnriched.length - verifiedCount;
       setState(() {
         _ranked = shortlist;
-        _status = Platform.isAndroid
-            ? 'Quick scan complete: showing the best ${shortlist.length} routes for this network ($verifiedCount verified, $rejectedCount checked/rejected).'
+        _status = _stopScanRequested
+            ? 'Scan stopped. Kept ${measured.length} results ($verifiedCount verified, $rejectedCount checked/rejected).'
             : 'Quick scan complete: showing the best ${shortlist.length} routes for this network ($verifiedCount verified, $rejectedCount checked/rejected).';
       });
     } catch (error) {
@@ -697,11 +705,11 @@ class _DashboardPageState extends State<DashboardPage> {
         Text(_status, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
         const SizedBox(height: 16),
         SizedBox(width: double.infinity, child: FilledButton.icon(
-          onPressed: _busy ? null : _discoverAndPreflight,
+          onPressed: _busy ? _stopScan : _discoverAndPreflight,
           icon: _busy
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const Icon(Icons.stop_circle_outlined)
               : const Icon(Icons.radar_rounded),
-          label: Text(_busy ? zvcText(context, 'SCANNING…') : zvcText(context, 'SCAN & TEST CONFIGS')),
+          label: Text(_busy ? 'STOP SCAN · KEEP RESULTS' : zvcText(context, 'SCAN & TEST CONFIGS')),
         )),
         const SizedBox(height: 14),
         GridView.count(
