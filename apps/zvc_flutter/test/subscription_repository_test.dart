@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zvc/subscriptions/subscription_repository.dart';
 import 'package:zvc/subscriptions/subscription_downloader.dart';
@@ -8,6 +10,19 @@ class FakeDownloader implements SubscriptionDownloader {
 
   @override
   Future<String> download(Uri uri) async => content;
+}
+
+class BatchDownloader implements SubscriptionDownloader {
+  final requestedHosts = <String>[];
+
+  @override
+  Future<String> download(Uri uri) async {
+    requestedHosts.add(uri.host);
+    if (uri.host == 'failed.example') {
+      throw const HttpException('provider unavailable');
+    }
+    return 'vless://00000000-0000-0000-0000-000000000001@edge.example:443';
+  }
 }
 
 class MemorySecretStore implements SecretStore {
@@ -93,6 +108,33 @@ void main() {
     );
     expect((await repository.profiles(entry.id)), hasLength(1));
     expect((await repository.list()).single.profileCount, 1);
+  });
+
+  test('refreshes all enabled remote subscriptions and isolates provider failures', () async {
+    final first = await repository.addRemote(
+      name: 'First',
+      url: 'https://first.example/sub',
+    );
+    final failed = await repository.addRemote(
+      name: 'Failed',
+      url: 'https://failed.example/sub',
+    );
+    final disabled = await repository.addRemote(
+      name: 'Disabled',
+      url: 'https://disabled.example/sub',
+    );
+    await repository.setEnabled(disabled.id, false);
+
+    final downloader = BatchDownloader();
+    final result = await repository.refreshAll(downloader: downloader);
+
+    expect(result.refreshedIds, [first.id]);
+    expect(result.failedIds, [failed.id]);
+    expect(result.skippedCount, 1);
+    expect(downloader.requestedHosts, ['first.example', 'failed.example']);
+    expect((await repository.profiles(first.id)), hasLength(1));
+    expect((await repository.profiles(failed.id)), isEmpty);
+    expect((await repository.profiles(disabled.id)), isEmpty);
   });
 
   test('supports enable/disable and complete removal', () async {
