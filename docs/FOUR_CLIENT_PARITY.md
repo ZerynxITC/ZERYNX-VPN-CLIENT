@@ -67,7 +67,8 @@ Reference baseline: `ArasTey/ArasClient` v2.0.0, GPL-3.0. Its handbook/README do
 - [x] Encrypted local profile/subscription storage.
 - [x] HTTPS subscription fetch and traffic/expiry metadata parsing.
 - [x] Basic subscription add, enable/disable, refresh and export workflows.
-- [ ] Refresh-all, ETag/cache-aware updates and provider status.
+- [x] Refresh-all for enabled remote subscriptions, with per-provider failure isolation and disabled/local collection skipping.
+- [ ] ETag/cache-aware updates and persistent provider status.
 - [ ] Batch import from QR, clipboard, files and supported archives.
 - [ ] Multi-field search, groups, tags, favorites and bulk cleanup.
 - [ ] Persistent test history and cross-subscription Smart Connect.
