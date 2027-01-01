@@ -146,7 +146,7 @@ class SourceManager {
   String _safeFailure(Object error) {
     if (error is SocketException) return 'network unavailable or connection refused';
     if (error is HandshakeException) return 'TLS handshake failed';
-    if (error is HttpException) return error.message;
+    if (error is HttpException) return 'HTTP source request failed';
     if (error is FormatException) return 'invalid response encoding or format';
     if (error is TimeoutException) return 'source timed out';
     return error.runtimeType.toString();
