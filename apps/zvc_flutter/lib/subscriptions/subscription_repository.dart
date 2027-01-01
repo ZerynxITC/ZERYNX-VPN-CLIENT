@@ -120,6 +120,18 @@ class SubscriptionEntry {
       );
 }
 
+class RefreshAllResult {
+  const RefreshAllResult({
+    required this.refreshedIds,
+    required this.failedIds,
+    required this.skippedCount,
+  });
+
+  final List<String> refreshedIds;
+  final List<String> failedIds;
+  final int skippedCount;
+}
+
 /// Stores subscription URLs and raw profile material only in encrypted storage.
 class SubscriptionRepository {
   SubscriptionRepository({
@@ -218,6 +230,36 @@ class SubscriptionRepository {
     }
     await _writeIndex(entries);
     return entry;
+  }
+
+  /// Refreshes every enabled remote subscription independently. A failed
+  /// provider does not prevent the remaining subscriptions from updating.
+  /// Disabled and local collections are never contacted.
+  Future<RefreshAllResult> refreshAll({
+    SubscriptionDownloader? downloader,
+  }) async {
+    final entries = await list();
+    final targets = entries
+        .where((entry) => entry.kind == 'remote' && entry.enabled)
+        .toList(growable: false);
+    final skipped = entries.length - targets.length;
+    final refreshed = <String>[];
+    final failed = <String>[];
+    for (final entry in targets) {
+      try {
+        await refreshRemote(entry.id, downloader: downloader);
+        refreshed.add(entry.id);
+      } catch (_) {
+        // Do not retain provider response bodies, URLs or credentials in the
+        // batch result. The caller receives only opaque local entry IDs.
+        failed.add(entry.id);
+      }
+    }
+    return RefreshAllResult(
+      refreshedIds: List.unmodifiable(refreshed),
+      failedIds: List.unmodifiable(failed),
+      skippedCount: skipped,
+    );
   }
 
   Future<void> refreshRemote(
