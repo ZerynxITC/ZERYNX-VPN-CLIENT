@@ -315,10 +315,16 @@ class _DashboardPageState extends State<DashboardPage> {
         _sourcesOk = result.sourcesSucceeded;
         _sourcesFailed = result.sourcesFailed;
         _discovered = result.candidates.length;
-        _status = Platform.isAndroid
-            ? 'Testing candidates through the native Android Xray core…'
-            : 'Starting the local Xray engine for protocol-level HTTPS probes…';
+        _status = result.candidates.isEmpty
+            ? 'No configurations could be extracted. Sources: ${result.sourcesSucceeded} succeeded, ${result.sourcesFailed} failed. ${result.failureReasons.take(3).join(' | ')}'
+            : Platform.isAndroid
+                ? 'Testing ${result.candidates.length} candidates through the native Android Xray core…'
+                : 'Starting the local Xray engine to verify ${result.candidates.length} candidates…';
       });
+
+      if (result.candidates.isEmpty) {
+        return;
+      }
 
       if (_stopScanRequested) {
         if (mounted) {
