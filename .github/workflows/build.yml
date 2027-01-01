@@ -184,7 +184,7 @@ jobs:
           emulator-boot-timeout: 360
           disable-linux-hw-accel: false
           script: |
-            set -euo pipefail
+            set -eu
             timeout 60s adb wait-for-device
             adb logcat -c
             timeout 90s adb install -r apps/zvc_flutter/ZVC-1.2.0-Android-x86_64.apk
